@@ -23,6 +23,7 @@ USER_AGENT = f"Tycho (+https://github.com/{REPO})"
 TIMEOUT_SECONDS = 5.0
 
 _VERSION = re.compile(r"v?(\d+(?:\.\d+)*)")
+_PRE_RELEASE = re.compile(r"v?(\d+(?:\.\d+)*)[-.]?(?:a|b|rc|alpha|beta|pre|dev)\.?\d*", re.I)
 
 
 class UpdateError(Exception):
@@ -51,9 +52,24 @@ def version_key(text: str) -> tuple[int, ...] | None:
     return tuple(parts)
 
 
+def _pre_release_key(text: str) -> tuple[int, ...] | None:
+    """``"1.0.0rc1"`` or ``"v1.0.0-beta.2"`` -> ``(1,)``, the version it comes before."""
+    match = _PRE_RELEASE.fullmatch(text.strip().split("+")[0])
+    return None if match is None else version_key(match.group(1))
+
+
 def is_newer(latest: str, current: str) -> bool:
-    new, old = version_key(latest), version_key(current)
-    return new is not None and old is not None and new > old
+    """Whether ``latest`` is a newer release than the Tycho running. A tester on a
+    release candidate (``1.0.0rc1``) is told when ``1.0.0`` or later is out, since a
+    pre-release comes before its own version; a pre-release is never offered."""
+    new = version_key(latest)
+    if new is None:
+        return False
+    old = version_key(current)
+    if old is not None:
+        return new > old
+    before = _pre_release_key(current)
+    return before is not None and new >= before
 
 
 def latest_json(url: str) -> Any:

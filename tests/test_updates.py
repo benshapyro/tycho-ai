@@ -56,6 +56,14 @@ def test_version_key(text: str, key: tuple[int, ...] | None) -> None:
         ("1.1.0", "1.2.0", False),
         ("2.0.0rc1", "1.0.0", False),  # pre-releases aren't offered
         ("1.0.0", "garbage", False),
+        # A tester on a release candidate hears of the release it was for, and later
+        ("1.0.0", "1.0.0rc1", True),
+        ("v1.0.0", "1.0.0rc2+local", True),
+        ("1.0.1", "1.0.0rc1", True),
+        ("1.0.0", "1.0.0-beta.2", True),
+        ("0.11.0", "1.0.0rc1", False),
+        ("0.12.0", "1.0.0rc1", False),
+        ("1.0.0rc2", "1.0.0rc1", False),  # pre-releases still aren't offered
     ],
 )
 def test_is_newer(latest: str, current: str, newer: bool) -> None:
