@@ -145,9 +145,7 @@ class Session:
         self._display, self._poll_interval, self._clock = display, poll_interval, clock
         self._sleep = sleep
         """The wait between a sequence's steps; tests pass one that only records it (#61)."""
-        self._ids, self._listening = itertools.count(1), False
-        self._pressed_at = 0.0
-        """When push-to-talk last went down: a reply to a question counts from then (#739)."""
+        self._ids, self._listening, self._pressed_at = itertools.count(1), False, 0.0
         self._current: asyncio.Task[Result] | None = None
         self._cancel = threading.Event()
         self._stt = ThreadPoolExecutor(1, thread_name_prefix="tycho-stt")
@@ -235,8 +233,7 @@ class Session:
                 log.error("The microphone stopped working: %s", e)
                 self._feedback.not_done()
                 return
-            self._listening = True
-            self._pressed_at = self._clock()
+            self._listening, self._pressed_at = True, self._clock()  # replies count from here
             if self._brain is not None:
                 self._brain.prime()  # while the player talks (#21)
             if self._display is not None:
@@ -247,8 +244,7 @@ class Session:
             if self._display is not None:
                 self._display.thinking()
             # Try it is decided as the button is let go (#467), never later.
-            serving = self._serve(next(self._ids), self._trying, self._pressed_at)
-            self._current = asyncio.create_task(serving)
+            self._current = asyncio.create_task(self._serve(next(self._ids), self._trying))
 
     async def idle(self) -> Result | None:
         """Wait for the request in flight, if any, and for Tycho to finish saying it."""
@@ -293,7 +289,7 @@ class Session:
         if self._current is not None and not self._current.done():
             self._current.cancel()
 
-    async def _serve(self, request: int, trying: bool = False, pressed: float = 0.0) -> Result:
+    async def _serve(self, request: int, trying: bool = False) -> Result:
         trace = Trace(self._clock)
         cancel = self._cancel = threading.Event()
         progress = Progress()
@@ -303,8 +299,7 @@ class Session:
             self._tail_pending = False
             clip = self._audio.stop()
             trace.mark("tail")
-            job = (request, clip, trace, cancel, progress, trying, pressed)
-            result = await self._process(*job)
+            result = await self._process(request, clip, trace, cancel, progress, trying)
         except asyncio.CancelledError:
             cancel.set()
             self._report(replace(progress.result(request, "cancelled", trace), tried=trying))
@@ -329,7 +324,6 @@ class Session:
         cancel: threading.Event,
         progress: Progress,
         trying: bool,
-        pressed: float = 0.0,
     ) -> Result:
         if len(clip) / self._samplerate < MIN_CLIP_SECONDS:
             return Progress().result(request, "empty", trace, detail="too short")
@@ -373,10 +367,7 @@ class Session:
                 self._question = answer.reopened  # asked again: it waits afresh
                 return answer.result(*said)
             if word == "confirm" or word == "cancel":
-                # Judged by when the player began to answer, not when the words were
-                # transcribed: holding the button and speech-to-text eat into the time
-                # (#739). A press before the question can't happen: it stops Tycho first.
-                answer = answered(word, question, pressed or self._clock())
+                answer = answered(word, question, self._pressed_at or self._clock())  # #739
                 if isinstance(answer, Question) and answer.route:  # a guessed place (#650)
                     return await self._plot(answer.route, job, sure=True)
                 if isinstance(answer, Answer):
