@@ -64,6 +64,8 @@ def test_version_key(text: str, key: tuple[int, ...] | None) -> None:
         ("0.11.0", "1.0.0rc1", False),
         ("0.12.0", "1.0.0rc1", False),
         ("1.0.0rc2", "1.0.0rc1", False),  # pre-releases still aren't offered
+        ("1.0.1", "1.0.0.post1", True),  # a post-release hears of the next one (#747)
+        ("1.0.0", "1.0.0.post1", False),
     ],
 )
 def test_is_newer(latest: str, current: str, newer: bool) -> None:
@@ -96,6 +98,15 @@ def test_announcing_runs_in_the_background_and_says_so() -> None:
     said: list[str] = []
     updates.announce_in_background("1.0.0", answer(RELEASE), said.append).join(5)
     assert said == [f"Tycho 1.2.0 is out (you have 1.0.0): {URL}"]
+
+
+def test_a_release_candidate_tester_hears_of_the_release() -> None:
+    """#747: the whole path a tester on 1.0.0rc1 takes once 1.0.0 is out."""
+    out = RELEASE | {"tag_name": "v1.0.0"}
+    assert updates.newer_release("1.0.0rc1", answer(out)) == Release("1.0.0", URL)
+    said: list[str] = []
+    updates.announce_in_background("1.0.0rc1", answer(out), said.append).join(5)
+    assert said == [f"Tycho 1.0.0 is out (you have 1.0.0rc1): {URL}"]
 
 
 def test_announcing_is_quiet_when_offline_or_current() -> None:
