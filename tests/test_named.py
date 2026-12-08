@@ -143,3 +143,13 @@ def test_only_a_question_from_tycho_counts() -> None:
 def test_more_harmless_words_still_press() -> None:
     """Review of #741: "at" and "rock" asked instead of pressing."""
     assert _why("fire the mining laser at that rock", FIRE) == ""
+
+
+@pytest.mark.parametrize(
+    ("said", "picked"),
+    [("the beam", MODULE), ("the first one", TYPE), ("switch the type", TYPE)],
+)
+def test_the_brains_own_which_question_from_the_eval(said: str, picked: str) -> None:
+    """The wording Haiku used in the 8 Dec eval for "switch laser tighten"."""
+    asked = "said: Do you mean switch the mining laser type, or tighten the beam to high?"
+    assert unasked(Heard(said, asked), (picked,), WITH_DECOYS, NAMED) == ""
