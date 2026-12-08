@@ -24,6 +24,7 @@ TIMEOUT_SECONDS = 5.0
 
 _VERSION = re.compile(r"v?(\d+(?:\.\d+)*)")
 _PRE_RELEASE = re.compile(r"v?(\d+(?:\.\d+)*)[-.]?(?:a|b|rc|alpha|beta|pre|dev)\.?\d*", re.I)
+_POST_RELEASE = re.compile(r"v?(\d+(?:\.\d+)*)[-.]?post\.?\d*", re.I)
 
 
 class UpdateError(Exception):
@@ -61,7 +62,8 @@ def _pre_release_key(text: str) -> tuple[int, ...] | None:
 def is_newer(latest: str, current: str) -> bool:
     """Whether ``latest`` is a newer release than the Tycho running. A tester on a
     release candidate (``1.0.0rc1``) is told when ``1.0.0`` or later is out, since a
-    pre-release comes before its own version; a pre-release is never offered."""
+    pre-release comes before its own version; a pre-release is never offered. A
+    post-release (``1.0.0.post1``) hears of anything newer than its own version."""
     new = version_key(latest)
     if new is None:
         return False
@@ -69,7 +71,11 @@ def is_newer(latest: str, current: str) -> bool:
     if old is not None:
         return new > old
     before = _pre_release_key(current)
-    return before is not None and new >= before
+    if before is not None:
+        return new >= before
+    after = _POST_RELEASE.fullmatch(current.strip().split("+")[0])  # 1.0.0.post1 is 1.0.0's
+    base = None if after is None else version_key(after.group(1))
+    return base is not None and new > base
 
 
 def latest_json(url: str) -> Any:

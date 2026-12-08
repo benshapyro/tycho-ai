@@ -36,3 +36,5 @@
 "closed doors" = ["doors_close"]
 "enter remote turret" = ["remote_turret_1"]
 "shut all the doors" = ["doors_close"]
+"third person please" = ["third_person"]
+"cycle the camera view" = ["third_person"]

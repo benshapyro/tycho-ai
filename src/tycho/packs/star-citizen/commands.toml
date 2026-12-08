@@ -298,6 +298,14 @@ id = "exit_seat"
 say = ["exit seat", "exit the seat", "get out of the seat", "leave the seat", "get up"]
 actions = ["pl_exit"]
 
+# The camera (#744): "third person" went to the brain, which once pressed the doors'
+# toggle and said the view had changed. The game's view toggle and cycle are both F4
+# by default; like any toggle, Tycho can't see which view it ended on.
+[[command]]
+id = "third_person"
+say = ["third person", "third person view", "third person camera", "switch to third person", "switch to third person view", "go third person", "go to third person", "go to third person view", "change to third person", "toggle third person", "toggle third person view", "cycle camera", "cycle the camera", "cycle camera view", "change camera view", "change the camera view", "switch camera view"]
+actions = ["thirdperson", "v_view_cycle_fwd"]
+
 # Remote turrets (#356), from a turret seat such as the Idris's. The game has no key
 # for any of the three by default: the player binds them. Without a number, the first.
 [[command]]

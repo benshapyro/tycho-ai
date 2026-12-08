@@ -34,6 +34,8 @@ def _ids(text: str) -> str:
         ("Enter the remote turret two.", "remote_turret_2"),  # #356
         ("leave the remote turrets", "remote_turret_exit"),
         ("Shut all the doors, please.", "doors_close"),  # #567
+        ("Third person, please.", "third_person"),  # #744
+        ("Third person view, please.", "third_person"),
     ],
 )
 def test_matches_unseen_wordings(text: str, expected: str) -> None:

@@ -145,7 +145,7 @@ class Session:
         self._display, self._poll_interval, self._clock = display, poll_interval, clock
         self._sleep = sleep
         """The wait between a sequence's steps; tests pass one that only records it (#61)."""
-        self._ids, self._listening = itertools.count(1), False
+        self._ids, self._listening, self._pressed_at = itertools.count(1), False, 0.0
         self._current: asyncio.Task[Result] | None = None
         self._cancel = threading.Event()
         self._stt = ThreadPoolExecutor(1, thread_name_prefix="tycho-stt")
@@ -233,7 +233,7 @@ class Session:
                 log.error("The microphone stopped working: %s", e)
                 self._feedback.not_done()
                 return
-            self._listening = True
+            self._listening, self._pressed_at = True, self._clock()  # replies count from here
             if self._brain is not None:
                 self._brain.prime()  # while the player talks (#21)
             if self._display is not None:
@@ -367,7 +367,7 @@ class Session:
                 self._question = answer.reopened  # asked again: it waits afresh
                 return answer.result(*said)
             if word == "confirm" or word == "cancel":
-                answer = answered(word, question, self._clock())
+                answer = answered(word, question, self._pressed_at or self._clock())  # #739
                 if isinstance(answer, Question) and answer.route:  # a guessed place (#650)
                     return await self._plot(answer.route, job, sure=True)
                 if isinstance(answer, Answer):

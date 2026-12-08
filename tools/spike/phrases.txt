@@ -34,3 +34,5 @@ open hangars
 closed doors
 enter remote turret
 shut all the doors
+third person please
+cycle the camera view
