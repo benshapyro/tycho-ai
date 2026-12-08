@@ -97,7 +97,9 @@ def _answer(said: str, asked: str, named: Mapping[str, Collection[str]]) -> str 
     content = [w for w in normalize(said) if w not in SMALL | SAYS_NOTHING]
     places = [ORDINALS[w] for w in content if w in ORDINALS]
     if places:
-        return choices[places[0]][0] if len(set(places)) == 1 and len(content) == 1 else None
+        if len(set(places)) != 1 or len(content) != 1 or places[0] >= len(choices):
+            return None  # "the third one" of two choices: the usual check asks
+        return choices[places[0]][0]
     if not content:
         return None
     scores = [

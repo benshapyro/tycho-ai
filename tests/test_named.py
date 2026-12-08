@@ -153,3 +153,9 @@ def test_the_brains_own_which_question_from_the_eval(said: str, picked: str) -> 
     """The wording Haiku used in the 8 Dec eval for "switch laser tighten"."""
     asked = "said: Do you mean switch the mining laser type, or tighten the beam to high?"
     assert unasked(Heard(said, asked), (picked,), WITH_DECOYS, NAMED) == ""
+
+
+def test_an_ordinal_past_the_last_choice_asks_again() -> None:
+    """Review of #748: "the third one" to a two-way question raised IndexError."""
+    asked = "said: Which do you mean: fire the mining laser, or the module?"
+    assert unasked(Heard("the third one", asked), (FIRE,), WITH_DECOYS, NAMED) == WHICH_ONE
