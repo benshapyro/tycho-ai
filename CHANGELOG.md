@@ -9,6 +9,7 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 ## [Unreleased]
 
 ### Fixed
+- Answering "confirm" in time now counts from when you press push-to-talk to answer, not from when Tycho has finished understanding your words. Before, saying it and turning it into text ate into your 5 seconds. ([#739](https://github.com/benshapyro/tycho-ai/issues/739))
 - "Third person" (and "switch to third person view", "cycle the camera view") now switches the camera at once, through the game's view key. Before, it went to the brain, which once toggled the doors instead. ([#744](https://github.com/benshapyro/tycho-ai/issues/744))
 - When Tycho asks which mining laser action you mean, answering "the module", "fire it" or "the first one" now presses that one, instead of Tycho asking again. "Fire the mining laser at that rock" fires it too. ([#742](https://github.com/benshapyro/tycho-ai/issues/742))
 - If you test a release candidate (such as 1.0.0rc1), Tycho now tells you when the release it was for is out. Before, it never offered an update to a release candidate. Release candidates themselves are still never offered to anyone.

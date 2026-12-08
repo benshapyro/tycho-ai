@@ -341,6 +341,36 @@ def test_the_question_expires() -> None:
     assert late.keys.events == []
 
 
+def _confirm_pressed_after(seconds: float, held: float) -> Rig:
+    now = [100.0]
+
+    async def scenario() -> Rig:
+        r = rig("eject", "confirm", clock=lambda: now[0])
+        r.say()
+        await r.session.idle()
+        now[0] += seconds
+        r.session.handle(Edge.PRESSED)
+        r.audio.hear(SPEECH)
+        now[0] += held  # saying "confirm", letting go and transcribing it
+        r.session.handle(Edge.RELEASED)
+        await r.session.idle()
+        await r.session.close()
+        return r
+
+    return run(scenario)
+
+
+def test_a_reply_counts_from_when_the_player_began_it() -> None:
+    """#739: fails on the old code, which judged "confirm" by when its words were
+    transcribed, so the time to say it ate into the player's 5 seconds."""
+    in_time = _confirm_pressed_after(4.5, held=2.0)
+    assert in_time.results[1].status == "done"
+    assert in_time.results[1].pressed == ("v_eject",)
+    late = _confirm_pressed_after(5.1, held=0.5)
+    assert late.results[1].detail == "the question expired"
+    assert late.keys.events == []
+
+
 @pytest.mark.parametrize("reply", ["never mind", "cancel"])
 def test_never_mind_with_nothing_asked_is_heard_not_a_failure(reply: str) -> None:
     """#351: "never mind" after an answer was not understood, with the not-done sound."""
