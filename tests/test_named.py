@@ -94,3 +94,52 @@ def test_other_words_after_tychos_offer_are_still_checked() -> None:
     """Review of #741: "no, switch laser tighten" after an offer pressed the module."""
     heard = Heard("no, switch laser tighten", "said: Want me to lower the gear?")
     assert unasked(heard, (MODULE,), WORDS, NAMED) == WHICH_ONE
+
+
+ASKED = "said: Which do you mean: fire the mining laser, switch its type, or the module?"
+DECOY = "v_weapon_countermeasure_decoy_launch"
+# Ben's decoys too, whose fast-path phrase "fire decoys" shares "fire" (#742).
+WITH_DECOYS = {**WORDS, DECOY: frozenset({"fire", "decoys", "decoy", "launch"})}
+
+
+@pytest.mark.parametrize(
+    ("said", "picked"),
+    [
+        ("the module", MODULE),
+        ("fire it", FIRE),
+        ("the first one", FIRE),
+        ("the second one", TYPE),
+        ("the last one", MODULE),
+        ("switch its type", TYPE),
+        ("I mean the module please", MODULE),
+        ("the beam", MODULE),
+    ],
+)
+def test_an_answer_to_tychos_which_question_presses_the_choice(said: str, picked: str) -> None:
+    """#742: fails on the old code, which read the answer against every offered action, so
+    "the module" (Activate Mining Module's word), "fire it" (the decoys') and "the first
+    one" asked again."""
+    assert unasked(Heard(said, ASKED), (picked,), WITH_DECOYS, NAMED) == ""
+
+
+@pytest.mark.parametrize(
+    ("said", "picked"),
+    [
+        ("the module", FIRE),  # the answer names another choice
+        ("the first one", MODULE),
+        ("the tighten", MODULE),  # a word that fits no choice: the usual check asks
+        ("the first or the second", FIRE),
+    ],
+)
+def test_an_answer_never_presses_a_choice_it_didnt_pick(said: str, picked: str) -> None:
+    assert unasked(Heard(said, ASKED), (picked,), WITH_DECOYS, NAMED) == WHICH_ONE
+
+
+def test_only_a_question_from_tycho_counts() -> None:
+    told = "said: Toggling the laser beam, fire the mining laser, or the module."
+    assert unasked(Heard("the module", told), (MODULE,), WITH_DECOYS, NAMED) == WHICH_ONE
+
+
+def test_more_harmless_words_still_press() -> None:
+    """Review of #741: "at" and "rock" asked instead of pressing."""
+    assert _why("fire the mining laser at that rock", FIRE) == ""

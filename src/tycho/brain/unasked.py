@@ -123,7 +123,10 @@ def unasked(
     # A yes to Tycho's own offer names nothing, and needn't: Tycho named it (#715). Any
     # other words after an offer ("no, switch laser tighten") are checked (review of #741).
     yes = tuple(normalize(player_said(heard))) in YES or says_yes_to_offer(heard)
-    return "" if yes and offered(heard) else unnamed(player_said(heard), picked, used, named)
+    if yes and offered(heard):
+        return ""
+    asked = heard.before.rpartition("said: ")[2] if "said: " in heard.before else ""
+    return unnamed(player_said(heard), picked, used, named, asked)
 
 
 def _unasked(heard: Heard, picked: tuple[str, ...], used: Mapping[str, Collection[str]]) -> str:
