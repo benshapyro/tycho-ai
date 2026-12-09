@@ -19,7 +19,7 @@ Hold a button and say what you want, the way you'd say it to a crewmate. Tycho p
 | **What you need** | A Windows PC and a microphone. Star Citizen or World of Warcraft: Forever. |
 | **What it costs** | Tycho is free and open source. The built-in commands need no account. Understanding anything said differently, and answering questions, uses your own Claude key: usually a few cents an evening. A spoken voice uses your own ElevenLabs key. Details in [Keys and costs](#keys-and-costs). |
 | **Is it allowed?** | In Star Citizen, Tycho only presses keys through your own keybinds, and only when you ask. It never reads the game's memory or changes the game. Voice tools that work this way have been used for years, and we have found no report of a ban for one. But CIG has not reviewed or approved Tycho, and its terms forbid "macro" software in general, so nobody can promise there is no risk ([how Tycho stays within the rules](docs/adr/0003-staying-within-cig-rules.md)). In World of Warcraft: Forever, Tycho presses no keys at all: it only answers and advises, as Blizzard's rules require. |
-| **How finished is it?** | 1.0: ready for everyday play in Star Citizen. It's made by one person and has been played by a small group so far, so you may still hit rough edges. [Tell us](#found-a-problem) when you do. |
+| **How finished is it?** | 1.0: ready for everyday play in Star Citizen. It's made by one person and has been played mostly by its maintainer so far, so you may still hit rough edges. [Tell us](#found-a-problem) when you do. |
 | **Your privacy** | Your voice never leaves your PC. Only text goes out, to the services you gave a key for. Nothing about how you use Tycho is tracked. [The full list](#what-leaves-your-pc). |
 
 ## Why Tycho

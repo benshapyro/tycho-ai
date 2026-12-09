@@ -1,6 +1,6 @@
 # Code signing
 
-Tycho's releases are to be signed through [SignPath Foundation](https://signpath.org), which gives open-source projects a free code signing certificate (#9). The certificate is issued to SignPath Foundation, not to Tycho, so Windows shows "SignPath Foundation" as the publisher. The public policy, with the team roles, is the README's [Code signing policy](../README.md#code-signing-policy); SignPath's conditions are its [terms](https://signpath.org/terms).
+Tycho's releases are to be signed through [SignPath Foundation](https://signpath.org), which gives open-source projects a free code signing certificate (#9). The certificate is issued to SignPath Foundation, not to Tycho, so Windows shows "SignPath Foundation" as the publisher. The public policy is the README's [Code signing policy](../README.md#code-signing-policy); SignPath's conditions are its [terms](https://signpath.org/terms).
 
 Until SignPath accepts Tycho, nothing here runs: every build is unsigned, as before.
 

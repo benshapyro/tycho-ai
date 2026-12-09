@@ -180,6 +180,6 @@ def test_the_readme_has_the_code_signing_policy() -> None:
     check the file. SignPath's credit line goes back in with the first signed release
     (#9), since it says signing is provided."""
     readme = (REPO / "README.md").read_text("utf-8")
-    assert "## Code signing policy" in readme
-    assert "SHA-256" in readme
+    policy = readme.split("## Code signing policy", 1)[1].split("\n## ", 1)[0]
+    assert "SHA-256" in policy
     assert "(PRIVACY.md)" in readme
