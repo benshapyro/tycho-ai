@@ -8,6 +8,8 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+
 ### Fixed
 - Answering "confirm" in time now counts from when you press push-to-talk to answer, not from when Tycho has finished understanding your words. Before, saying it and turning it into text ate into your 5 seconds. ([#739](https://github.com/benshapyro/tycho-ai/issues/739))
 - "Third person" (and "switch to third person view", "cycle the camera view") now switches the camera at once, through the game's view key. Before, it went to the brain, which once toggled the doors instead. ([#744](https://github.com/benshapyro/tycho-ai/issues/744))
@@ -285,7 +287,8 @@ The first release with an installer, as a preview. Earlier versions weren't rele
 - A fleet Tycho remembers, and speech recognition on your PC.
 - A check for a newer version when Tycho starts (it never updates itself).
 
-[Unreleased]: https://github.com/benshapyro/tycho-ai/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/benshapyro/tycho-ai/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/benshapyro/tycho-ai/releases/tag/v1.0.0
 [0.11.0]: https://github.com/benshapyro/tycho-ai/releases/tag/v0.11.0
 [0.10.0]: https://github.com/benshapyro/tycho-ai/releases/tag/v0.10.0
 [0.9.0]: https://github.com/benshapyro/tycho-ai/releases/tag/v0.9.0

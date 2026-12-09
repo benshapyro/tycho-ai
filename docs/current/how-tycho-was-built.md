@@ -93,7 +93,7 @@ Older numbers still quoted in the decision records come from smaller runs: 97% o
 - **Runs vary.** Look-up and card cases pass and fail between identical runs. Single-case changes are noise until they repeat.
 - **Results aren't in the repository.** Result files stay on the maintainer's PC with the recordings. The numbers above are copied from issue comments, so they can't be reproduced from a fresh clone without the maintainer's keybinds file and a paid run (about 5 cents).
 - **The frame-rate cost of running beside the game is unmeasured.** Speech recognition moved to the processor in 0.8 after it caused graphics crashes on the card ([#188](https://github.com/benshapyro/tycho-ai/issues/188)).
-- **Few players.** Tycho is pre-alpha and has been played mostly by its maintainer.
+- **Few players.** At 1.0, Tycho has been played mostly by its maintainer.
 - **Not built yet:** the full state tracker, looking without being asked, and learning from misses. [The architecture page](../architecture.md) says which parts are planned.
 
 ## How the work is split

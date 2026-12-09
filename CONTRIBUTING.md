@@ -1,6 +1,6 @@
 # Contributing to Tycho
 
-Thanks for your interest. Tycho is pre-alpha, so expect things to move.
+Thanks for your interest. Tycho reached 1.0 in December 2026, and is still one person's project, so expect things to move.
 
 This page is for people. It has everything a pull request needs. [AGENTS.md](AGENTS.md) is written for AI coding agents: it repeats these rules and adds a map of the code, which is worth reading once you know what you want to change. If the two disagree, tell us: that's a bug.
 
