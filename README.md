@@ -4,6 +4,8 @@
 
 > Named after Tycho Brahe, who charted the stars with unmatched precision before the telescope existed.
 
+Tycho is a free fan project. It is not made, reviewed or approved by Cloud Imperium Games or Blizzard.
+
 Hold a button and say what you want, the way you'd say it to a crewmate. Tycho presses the right keys through your own keybinds, tells you what it did, answers questions from live game data, and asks before doing anything you can't undo.
 
 <img src="docs/images/tile-route.png" alt="A Tile card: a trade route for medical supplies from Lorville to Area18, with the profit for a full load" width="460">
@@ -17,7 +19,7 @@ Hold a button and say what you want, the way you'd say it to a crewmate. Tycho p
 | **What you need** | A Windows PC and a microphone. Star Citizen or World of Warcraft: Forever. |
 | **What it costs** | Tycho is free and open source. The built-in commands need no account. Understanding anything said differently, and answering questions, uses your own Claude key: usually a few cents an evening. A spoken voice uses your own ElevenLabs key. Details in [Keys and costs](#keys-and-costs). |
 | **Is it allowed?** | In Star Citizen, Tycho only presses keys through your own keybinds, and only when you ask. It never reads the game's memory or changes the game. Voice tools that work this way have been used for years, and we have found no report of a ban for one. But CIG has not reviewed or approved Tycho, and its terms forbid "macro" software in general, so nobody can promise there is no risk ([how Tycho stays within the rules](docs/adr/0003-staying-within-cig-rules.md)). In World of Warcraft: Forever, Tycho presses no keys at all: it only answers and advises, as Blizzard's rules require. |
-| **How finished is it?** | Pre-alpha (0.11). It works, but it's early and has been played mostly by its maintainer: expect rough edges and changes between versions. |
+| **How finished is it?** | 1.0: ready for everyday play in Star Citizen. It's made by one person and has been played mostly by its maintainer so far, so you may still hit rough edges. [Tell us](#found-a-problem) when you do. |
 | **Your privacy** | Your voice never leaves your PC. Only text goes out, to the services you gave a key for. Nothing about how you use Tycho is tracked. [The full list](#what-leaves-your-pc). |
 
 ## Why Tycho
@@ -104,7 +106,7 @@ Without an ElevenLabs key, Tycho's replies are shown in its window and it plays 
 
 ## What it does today
 
-- **More than 90 built-in commands** that run instantly on your PC, through your own keybinds. Add your own phrases and sequences. Ask which key does something ("what's my strafe key?") and it names yours.
+- **Over 90 built-in commands** that run instantly on your PC, through your own keybinds. Add your own phrases and sequences. Ask which key does something ("what's my strafe key?") and it names yours.
 - **Claude for anything said differently,** for multi-step requests ("flight ready and request landing"), and for questions. It takes about 1.3 seconds.
 - **Answers from live data:** ships from the current patch's game files; trade prices, routes, refining and where to buy a ship from UEX; mining, weapons, armor, components and crafting from the Star Citizen Wiki; news and upcoming patches from RSI's sites; and "where is" and "how do I" from the web, with community answers marked as such.
 - **Knows your fleet,** so "which of my ships is best for mining?" is about your ships. Tell it what you own, or import your hangar from a [ccugame.app](https://ccugame.app) export (Settings, Game and controls).
@@ -156,7 +158,11 @@ The skills are [tycho-setup](plugins/tycho/skills/tycho-setup/SKILL.md) (install
 
 Your agent does this by running commands on your PC: the same installer and checks you would run yourself. Read what it proposes before you approve it.
 
-## Coming
+## Found a problem?
+
+[Open an issue](https://github.com/benshapyro/tycho-ai/issues/new/choose) and say what you said, what Tycho did, and what you expected. `tycho check` in a terminal, or the status on Home in Tycho's window, shows most setup problems with the fix. Every key Tycho pressed is in its logs folder (right-click Tycho's star by the clock, then open the logs folder): attaching the log helps a lot, but read it first, since it holds what you said.
+
+## Coming after 1.0
 
 These are plans, not promises. Each links its issue.
 
@@ -187,13 +193,9 @@ Speech recognition uses NVIDIA's [Parakeet TDT 0.6B v2](https://huggingface.co/n
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Tycho's installer and programs aren't code-signed yet, so Windows SmartScreen warns about them ("Windows protected your PC", unknown publisher). That warning means Windows doesn't know the publisher, not that it found anything wrong. To be sure the file is Tycho's own, compare its SHA-256 with the one on its release page ([Install](#install) says how).
 
-Tycho is applying to SignPath Foundation for this; until it is accepted, the installer is unsigned and Windows SmartScreen warns about it ([Install](#install) says what to do). Once accepted, each release's `tycho.exe`, `tycho-app.exe` and `TychoSetup-<version>.exe` are signed. They are built by GitHub Actions from this repository's `main` branch ([build.yml](.github/workflows/build.yml)), and only files built from Tycho's own source are signed; the third-party libraries inside the installer ship as their authors released them. How it works: [docs/code-signing.md](docs/code-signing.md).
-
-**Team roles**
-- Committers and reviewers: [Ben Shapiro (@benshapyro)](https://github.com/benshapyro), the maintainer. Every change reaches `main` through a pull request that passes CI and an automated review; a pull request from anyone else is reviewed by the maintainer before it merges.
-- Approvers: [Ben Shapiro (@benshapyro)](https://github.com/benshapyro). Every signing request is approved by hand.
+Every release is built by GitHub Actions from this repository's `main` branch ([build.yml](.github/workflows/build.yml)), and every change reaches `main` through a pull request that passes CI and an automated review. Signing through SignPath Foundation is set up and ready ([docs/code-signing.md](docs/code-signing.md)); Tycho will apply again once more players use it.
 
 **Privacy policy:** what Tycho sends, to whom, and how to turn each off is in [PRIVACY.md](PRIVACY.md). Nothing is sent to the Tycho project itself; each outside service's own privacy policy is linked there.
 

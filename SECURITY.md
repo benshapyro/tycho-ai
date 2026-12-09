@@ -10,7 +10,7 @@ Include what you found, how to reproduce it, and what an attacker could do with 
 
 ## Supported versions
 
-Tycho is pre-alpha. Only the latest release, and the latest commit on `main`, are supported.
+Only the latest release, and the latest commit on `main`, are supported.
 
 ## Design commitments
 
