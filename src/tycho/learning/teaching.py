@@ -5,7 +5,8 @@ Three things are teaching, each a whole utterance:
 
 - "when I say wheels out, gear down" (or "wheels out means gear down"): the last words
   must be a command the fast path already knows, said one of its own ways; the words
-  before them become one more way to say it;
+  before them become one more way to say it. The short form has no opener to mark it,
+  so it's stricter: "that means gear down" is talk, and goes on to the brain;
 - "learn that": yes to what Tycho just noticed (``lessons``);
 - "unlearn that": the phrase learned last is taken back.
 
@@ -22,7 +23,7 @@ from tycho.commands import Command, CommandMatcher, Match
 from tycho.commands.reserved import LEARN_WORDS, UNLEARN_WORDS
 from tycho.learning import rules
 from tycho.learning.book import Phrasebook
-from tycho.learning.lessons import Learner
+from tycho.learning.lessons import LEANS_BACK, Learner
 from tycho.runtime.messages import LEARN, Progress, Result, Status, Trace
 from tycho.text import normalize
 
@@ -42,6 +43,11 @@ LINKS = (
     ("just",),
 )
 """Words between the two halves that belong to neither: "when I say X, do Y"."""
+POINTS = LEANS_BACK | {"which", "what", "he", "she", "they", "we", "you", "i"}
+"""Words that point at something said or someone: "that means gear down", "which means
+lights off" and "it means power off" talk about a command and teach nothing. With no
+opener, "means" is only teaching when none of these comes before it and the words after
+it are exactly a command's phrase."""
 GREETING = frozenset({"ok", "okay", "hey", "tycho", "so", "please"})
 TAKE_BACK = "Say “unlearn that” to take it back."
 NOTHING_NEW = "There's nothing new to learn just now."
@@ -127,18 +133,31 @@ def taught(text: str, matcher: CommandMatcher) -> tuple[str, Command] | str | No
         rest = words[len(opener) :]
         ends = [i + 1 for i, word in enumerate(rest[:-1]) if word.ended]
         found = _split(rest, ends, matcher) or _split(rest, range(1, len(rest)), matcher)
+        if found is not None and _only_points(found[0]):
+            return "I didn't catch the words to learn."  # "when I say that, gear down"
         return found or "I didn't catch which command that is."
     if "means" in plain[1:-1]:  # "wheels out means gear down"
         at = plain.index("means", 1)
-        return _split([*words[:at], *words[at + 1 :]], [at], matcher)
+        if POINTS.intersection(plain[:at]):
+            return None  # "that means gear down" is talk about a command, for the brain
+        return _split([*words[:at], *words[at + 1 :]], [at], matcher, exact=True)
     return None
 
 
+def _only_points(said: str) -> bool:
+    return POINTS.issuperset(rules.phrase_of(said).split())
+
+
 def _split(
-    words: list[_Word], places: range | list[int], matcher: CommandMatcher
+    words: list[_Word],
+    places: range | list[int],
+    matcher: CommandMatcher,
+    *,
+    exact: bool = False,
 ) -> tuple[str, Command] | None:
     """The best cut of ``words`` into the player's phrase, as it was heard, and a known
-    command: an exact phrase of the command before a near one, then the longest."""
+    command: an exact phrase of the command before a near one, then the longest.
+    ``exact``: only an exact phrase of the command will do."""
     best: tuple[float, int, str, Command] | None = None
     for at in places:
         said = " ".join(word.heard for word in words[:at] if word.heard)
@@ -147,6 +166,8 @@ def _split(
             after = after[len(link) :]
         match = matcher.match(" ".join(after))
         if not rules.phrase_of(said) or not isinstance(match, Match) or len(match.commands) != 1:
+            continue
+        if exact and match.similarity < 1.0:
             continue
         rank = (match.similarity, len(after), said, match.commands[0])
         if best is None or rank[:2] > best[:2]:

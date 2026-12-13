@@ -367,6 +367,29 @@ def test_teaching_names_a_new_phrase_and_a_command_tycho_knows(
     assert (rules.phrase_of(found[0]), found[1].id) == (phrase, command)
 
 
+@pytest.mark.parametrize(
+    "said",
+    [
+        "That means gear down.",
+        "which means lights off",
+        "it means landing gear down",
+        "I think that one means gear down",
+        "wheels out means gear dawn",  # no opener, so the command must be said exactly
+    ],
+)
+def test_talk_about_a_command_with_means_in_it_isnt_teaching(said: str) -> None:
+    """Review of #770: "that means gear down" taught a lone "that" to lower the gear.
+    With no opener to mark it, this is the brain's to read."""
+    assert taught(said, _matcher()) is None
+
+
+def test_a_phrase_of_pointing_words_alone_isnt_taught() -> None:
+    assert taught("When I say that, gear down.", _matcher()) == "I didn't catch the words to learn."
+    found = taught("When I say dig it, mining mode.", _matcher())  # a phrase with one is fine
+    assert isinstance(found, tuple)
+    assert rules.phrase_of(found[0]) == "dig it"
+
+
 def test_teaching_that_names_no_command_says_so_and_ordinary_talk_isnt_teaching() -> None:
     matcher = _matcher()
     assert taught("When I say banana, fly me to the moon", matcher) == (
