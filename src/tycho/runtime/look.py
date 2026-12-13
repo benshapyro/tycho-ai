@@ -141,6 +141,7 @@ def says_yes(text: str) -> bool:
 
 FILLER = frozenset(
     {"tycho", "please", "hey", "ok", "okay", "can", "could", "would", "you", "go", "ahead"}
+    | {"right", "now", "here"}
 )
 """Words around a look phrase that still leave it only a look ("tycho, take a look please")."""
 
@@ -182,7 +183,11 @@ async def look(
     if eyes is None:
         return Unseen("failed", "this game has no window to look at", NOT_SEEN)
     if eyes.reader is not None and asks_to_look(text, eyes.scans):
-        return await read_scan(eyes.reader, feedback)
+        if only_a_look(text, eyes.scans) and not any(c.isdigit() for c in text):
+            return await read_scan(eyes.reader, feedback)
+        # More than the scan phrase ("what's the signature of the Gladius?", or a number
+        # said with it): the brain answers from the words, with nothing read or taken.
+        return None
     try:
         picture = await asyncio.to_thread(eyes.camera.take)
     except Exception as e:  # anything, in the frozen build too: the player hears why (#552)

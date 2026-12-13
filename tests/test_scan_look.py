@@ -258,3 +258,32 @@ def test_a_pack_without_a_scan_table_reads_no_scans() -> None:
     assert pack.signatures is None
     eyes = eyes_for(pack, FakeCamera(PICTURE), Reader(SCAN))  # pyright: ignore[reportArgumentType]
     assert eyes is None or eyes.reader is None
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "what's the signature of the Gladius?",  # review of #762: a question, not a scan
+        "what's that signature, it's 10,620",  # the player said the number
+        "read the scan and tell me if Gold sells well",
+    ],
+)
+def test_a_question_with_a_scan_phrase_in_it_goes_to_the_brain_unread(said: str) -> None:
+    camera = FakeCamera(PICTURE)
+    reader = Reader(CaptureError("no window"))
+    brain = FakeBrain(Reply("The Gladius is a light fighter."))
+    r = _talk(said, brain=brain, eyes=_eyes(reader, camera), looking=True)
+    assert (reader.read_count, camera.taken) == (0, 0)
+    (asked,) = brain.asked
+    assert asked.picture is None
+    assert "same on two frames" not in asked.text
+    assert r.results[0].status == "replied"
+    assert "camera" not in r.feedback.played
+
+
+@pytest.mark.parametrize(
+    "said", ["Tycho, what am I scanning right now?", "what's that scan please"]
+)
+def test_a_scan_phrase_with_only_filler_still_reads(said: str) -> None:
+    reader = Reader(SCAN, SCAN)
+    assert _look(reader, said) == ScanRead(10620)
