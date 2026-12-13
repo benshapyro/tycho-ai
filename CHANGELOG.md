@@ -8,6 +8,9 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 
 ## [Unreleased]
 
+### Added
+- Plotting a route knows every place the game's star map can take you to: 579 places from the game's own list, up from 184, such as Checkmate, Shepherd's Rest, Security Post Kareah, the comm arrays and Pyro's outposts. Tycho downloads the list once per patch (in about a second) and keeps it on your PC, so finding the place takes milliseconds instead of a second or more. Until the first copy is in, and if it can't be downloaded, Tycho uses UEX's list as before. ([#690](https://github.com/benshapyro/tycho-ai/issues/690), [#740](https://github.com/benshapyro/tycho-ai/issues/740))
+
 ## [1.0.0] - 2026-12-09
 
 ### Fixed

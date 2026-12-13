@@ -183,6 +183,8 @@ class FakeWiki:
         self.offline = False
         self.search = FakeSearch()
         self.calls: list[str] = []
+        self.locations: list[dict[str, Any]] = []
+        """``/api/locations``' records (``location``), ``per_page`` a page."""
 
     async def get(self, path: str, params: Mapping[str, str | int] | None = None) -> Any:
         self.calls.append(path)
@@ -200,7 +202,44 @@ class FakeWiki:
                 "data": self.vehicles[start : start + self.per_page],
                 "meta": {"last_page": last},
             }
+        if path == "/api/locations":
+            page = int((params or {}).get("page[number]", 1))
+            last = max(1, -(-len(self.locations) // self.per_page))
+            start = (page - 1) * self.per_page
+            return {
+                "data": self.locations[start : start + self.per_page],
+                "meta": {"last_page": last, "total": len(self.locations)},
+            }
         raise WikiError(f"{path}: not found")
+
+
+def location(
+    name: str,
+    kind: str = "Outpost",
+    star: str = "Stanton",
+    *,
+    tag: str | None = None,
+    quantum: bool = True,
+    hidden: bool = False,
+) -> dict[str, Any]:
+    """One record of ``/api/locations``, shaped like the API's on 13 Dec 2026 (4.10.3):
+    only the fields Tycho reads, and a few it doesn't."""
+    return {
+        "uuid": f"uuid-{name}-{star}".lower().replace(" ", "-"),
+        "slug": name.lower().replace(" ", "-"),
+        "name": name,
+        "hide_in_starmap": hidden,
+        "system": f"{star} System",
+        "star": {"name": star, "type_name": "Star", "slug": star.lower()},
+        "parent": {"name": star, "type_name": "Star"},
+        "type": {
+            "name": kind,
+            "classification": kind,
+            "valid_quantum_travel_destination": quantum,
+        },
+        "tag": {"name": tag} if tag else None,
+        "version": "4.10.3-LIVE.13165946",
+    }
 
 
 def uex_vehicle(name: str, maker: str = "Drake Interplanetary", **fields: Any) -> dict[str, Any]:

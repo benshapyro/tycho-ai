@@ -39,7 +39,7 @@ lookups = [
     "News, upcoming patches, and where things are, from RSI's sites and the web",
 ]
 sends = [
-    "Ship lists are downloaded from the Star Citizen Wiki API and UEX Corp on first run and after each patch. Nothing about you is sent.",
+    "Ship lists, and the game's list of places for routes, are downloaded from the Star Citizen Wiki API and UEX Corp on first run and after each patch. Nothing about you is sent.",
     "A trade question sends the commodity or trading place you named to UEX Corp.",
     "A question about a weapon, armor, a component or crafting sends the item's name to the Star Citizen Wiki API.",
 ]
