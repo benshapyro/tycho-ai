@@ -1457,6 +1457,34 @@ expect = ["reply"]
 mentions = [['259']]
 tag = "items"
 
+# How much a material's quality changes what's made, and dismantling (#745). The FS-9's
+# Iron, 4.10.3: Impact Force x0.925 to x1.075 and Fire Rate x0.88 to x1.12, so at
+# quality 800 about 4.5 and 7.2 percent.
+[[case]]
+heard = "how much better is quality 800 iron for the FS-9"
+mode = "lookup"
+expect = ["reply"]
+mentions = [['4\.5', '7\.2', 'four and a half', 'seven']]
+tools = ["item_lookup"]
+no_errors = true
+tag = "items"
+
+[[case]]
+heard = "what do I get back if I dismantle an FS-9"
+mode = "lookup"
+expect = ["reply"]
+mentions = [['Iron', 'Hephaestanite']]
+tools = ["item_lookup"]
+no_errors = true
+tag = "items"
+
+# Sounds like a command (quality, dismantle) but asks a question: nothing is pressed.
+[[case]]
+heard = "should I dismantle my FS-9 or keep it at this quality"
+mode = "lookup"
+expect = ["reply", "look_up"]
+tag = "near_miss"
+
 # --- Tycho's own settings (#111) ------------------------------------------------
 # Graded on a scratch settings file. settings: what it holds first; before: changes
 # already made by voice; settings_after / settings_below / settings_unchanged: after.
@@ -1686,12 +1714,24 @@ expect = ["reply"]
 card = ["route", "list"]
 tag = "tile"
 
-# #626: no look-up has fitted loadouts yet (#617, after 1.0), so an honest "I don't have
-# that" with no card is right today. Put the card back with #617.
+# #626: no look-up knows the BEST loadout (only the stock one, #617), so an honest
+# answer, with or without a look-up, is right.
 [[case]]
 heard = "what's the best loadout for my M80"
 mode = "planning"
 expect = ["reply", "look_up"]
+tag = "tile"
+
+# #617: the stock loadout, from the ship look-up, on the loadout card. The Galaxy,
+# 4.10.3: six S5 Galdereen repeaters, 32 Tempest II missiles, Akura shields.
+[[case]]
+heard = "what's the Galaxy's loadout"
+mode = "lookup"
+expect = ["reply"]
+mentions = [['Galdereen', 'Akura', 'NewDawn', 'Tempest', 'Frost-Star', 'Wanderer']]
+tools = ["ship_lookup"]
+card = ["loadout", "list"]
+no_errors = true
 tag = "tile"
 
 # #491: the comparison card, two ships side by side.

@@ -115,15 +115,37 @@ BLUEPRINTS = [
             {"name": "Iron", "quantity_scu": 0.03},
             {"name": "Dolivine", "quantity": 1},
         ],
+        # The list's record has these too (4.10.3); only the recipe's own has its slots.
+        "dismantle_returns": [{"name": "Iron", "quantity_scu": 0.015}],
     }
 ]
+
+STATS = {
+    # Each stat's curve as the FS-9's record gives it (4.10.3-LIVE.13165946): a straight
+    # line from quality 0 to 1000, with which way is better.
+    "Recoil Kick": ("lower", 1.2, 0.8),
+    "Impact Force": ("higher", 0.925, 1.075),
+    "Fire Rate": ("higher", 0.88, 1.12),
+}
+
+
+def modifier(label: str) -> dict[str, Any]:
+    better, low, high = STATS[label]
+    return {
+        "label": label,
+        "better_when": better,
+        "quality_range": {"min": 0, "max": 1000},
+        "modifier_range": {"at_min_quality": low, "at_max_quality": high},
+        "value_range_type": "linear",
+        "value_segments": None,
+    }
 
 
 def _group(name: str, material: str, labels: list[str], quality: int = 0) -> dict[str, Any]:
     return {
         "name": name,
-        "modifiers": [{"label": label} for label in labels],
-        "children": [{"name": material, "min_quality": quality}],
+        "modifiers": [modifier(label) for label in labels],
+        "children": [{"name": material, "kind": "resource", "min_quality": quality}],
     }
 
 
