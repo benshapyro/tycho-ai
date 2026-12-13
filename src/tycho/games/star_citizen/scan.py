@@ -24,15 +24,12 @@ from tycho.brain.lookups import LookupResult
 from tycho.packs.signatures import Signature, Signatures
 
 DESCRIPTION = """\
-What the number on a mining scan means in Star Citizen. The scanner shows one number \
-(the signature) for a cluster of rocks: this works out which ore it is and how many \
-rocks, from Tycho's own table, with exact sums. Pass the number as the player said it \
-("10,620", "ten six twenty"): never add it up or correct it yourself. Use it for \
-"what's a 10,620?", "I'm scanning 17,700, what is that?", "signature of 3,540". In the \
-answer, say the number back first, then what it is ("10,620 is three Beryl rocks"), so \
-the player hears it if you misheard. More than one match: name each. A result with \
-not_found: say nothing matches that number and ask them to read it again; never name \
-the nearest ore. For where to find an ore use mining_lookup."""
+Which ore a mining scan's number means in Star Citizen, and how many rocks, by exact \
+sums over Tycho's own table. Pass the number as the player said it ("10,620", "ten six \
+twenty"); never add it up yourself. For "what's a 10,620?" and "I'm scanning 17,700". \
+Say the number back first, then what it is ("10,620 is three Beryl rocks"). More than \
+one match: name each. not_found: say nothing matches and ask them to read it again; \
+never name the nearest ore."""
 
 LONGEST = 12
 """The most number words or digit groups read: a scan's number is five digits."""
