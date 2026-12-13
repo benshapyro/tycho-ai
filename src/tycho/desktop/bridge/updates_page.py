@@ -1,11 +1,13 @@
-"""About, the status checks and updates: whether a newer Tycho is out, and opening its
-release page. Updates are checked, never installed (#9)."""
+"""About, the status checks and updates: whether a newer Tycho is out, opening its
+release page, and Download and install (#299): only when the player presses it, never
+while the game is in front."""
 
 import logging
+import threading
 import time
 from collections.abc import Mapping
 
-from tycho import __version__, settings, updates
+from tycho import __version__, settings, updater, updates
 from tycho.desktop import setup
 from tycho.desktop.bridge.state import RELEASES_PAGE, UPDATE_SECONDS, State
 from tycho.settings import SettingsError
@@ -57,7 +59,9 @@ class UpdatesPage(State):
         it opens (``asked`` false) honours the setting, and is kept for an hour.
 
         ``state`` is ``newer``, ``latest``, ``none`` (no release yet), ``off`` or
-        ``error``; Tycho never updates itself (#9)."""
+        ``error``. With ``newer``, ``can_install`` says whether Download and install can
+        get it: the release lists its installer with a SHA-256, and this Tycho can quit
+        to let it run (not during first-run setup). Tycho never updates itself unasked."""
         current = __version__
         if asked is not True:
             try:
@@ -90,7 +94,12 @@ class UpdatesPage(State):
             return {"state": "none", "current": current}
         if updates.is_newer(release.version, current):
             self._release = release
-            return {"state": "newer", "current": current, "latest": release.version}
+            return {
+                "state": "newer",
+                "current": current,
+                "latest": release.version,
+                "can_install": release.installer is not None and self._quit is not None,
+            }
         return {"state": "latest", "current": current, "latest": release.version}
 
     def open_release(self) -> dict[str, object]:
@@ -104,3 +113,105 @@ class UpdatesPage(State):
             log.warning("Couldn't open the browser: %s", e)
             return {"ok": False, "problem": f"Couldn't open the browser. The page is {url}"}
         return {"ok": True, "url": url}
+
+    def install_update(self) -> dict[str, object]:
+        """Download and install, pressed by the player (#299): downloads the newer
+        release's installer on a thread of its own and checks its SHA-256; then Tycho
+        quits and the installer runs. Pressed again once it's downloaded (it waited for
+        the game to leave the front), it installs. Answers what ``update_progress`` does."""
+        with self._update_lock:
+            state = self._update["state"]
+            if state in ("downloading", "installing"):
+                return dict(self._update)
+            if state == "ready":
+                return self._install_now()
+            release = self._release
+            installer = release.installer if release is not None else None
+            if release is None or installer is None or self._quit is None:
+                return {
+                    "state": "error",
+                    "problem": "Tycho can't install this one itself. Use the release page.",
+                }
+            self._cancel_update.clear()
+            self._update = {
+                "state": "downloading",
+                "version": release.version,
+                "done": 0,
+                "total": installer.size,
+            }
+            threading.Thread(
+                target=self._download, args=(installer,), name="tycho-update", daemon=True
+            ).start()
+            return dict(self._update)
+
+    def update_progress(self) -> dict[str, object]:
+        """``state``: ``downloading`` (``done`` and ``total`` bytes), ``ready`` (downloaded
+        and checked, waiting for the game to leave the front), ``installing`` (Tycho is
+        quitting so the installer can run), ``error`` (``problem``), or "" (nothing)."""
+        with self._update_lock:
+            return dict(self._update)
+
+    def cancel_update(self) -> dict[str, object]:
+        """Stop a download (what came so far is deleted), or one waiting to install."""
+        self._cancel_update.set()
+        with self._update_lock:
+            if self._update["state"] == "ready":
+                self._update, self._update_file = {"state": ""}, None
+            return dict(self._update)
+
+    def _download(self, installer: updates.Installer) -> None:
+        def progress(done: int) -> None:
+            with self._update_lock:
+                self._update["done"] = done
+
+        problem = ""
+        path = None
+        try:
+            path = updater.download(
+                installer,
+                self._updates_folder,
+                get=self._fetch,
+                progress=progress,
+                cancelled=self._cancel_update.is_set,
+            )
+        except updater.Cancelled:
+            log.info("Update download cancelled")
+            with self._update_lock:
+                self._update = {"state": ""}
+            return
+        except updater.Mismatch as e:
+            log.error("The downloaded installer didn't match the release (%s): deleted", e)
+            problem = (
+                "The download didn't match the release, so Tycho deleted it. "
+                "Try again, or use the release page."
+            )
+        except updates.UpdateError as e:
+            log.warning("Couldn't download the update: %s", e)
+            problem = "The download didn't finish. Is the PC online? Try again."
+        except OSError as e:
+            log.warning("Couldn't save the update: %s", e)
+            problem = f"Tycho couldn't save the download ({e.strerror or e}). Try again."
+        with self._update_lock:
+            if problem or path is None:
+                self._update = {"state": "error", "problem": problem or "Try again."}
+                return
+            self._update_file = (path, installer)
+            self._update["state"] = "ready"
+            self._install_now()
+
+    def _install_now(self) -> dict[str, object]:
+        """With the update lock held: quit, and run the installer once Tycho has let go
+        of its lock. Never while the game is in front: then it waits for a press."""
+        if self._update_file is None or self._quit is None:
+            self._update = {"state": "error", "problem": "Download it again."}
+            return dict(self._update)
+        if self._game_in_front():
+            log.info("Update downloaded; waiting until the game isn't in front")
+            self._update["state"] = "ready"
+            return dict(self._update)
+        path, installer = self._update_file
+        self._after_exit.install(path, installer)
+        self._update["state"] = "installing"
+        log.info("Quitting to install Tycho %s", self._update.get("version"))
+        self._quit()
+        return dict(self._update)
