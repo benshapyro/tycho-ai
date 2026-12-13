@@ -149,6 +149,22 @@ def _privacy_unasked() -> bool:
         return False
 
 
+def game_in_front() -> bool:
+    """Whether the chosen game's window is in front: a downloaded update waits (#299).
+    True when Tycho can't tell, so it never installs over the game by mistake."""
+    from tycho.input.windows import foreground_executable
+    from tycho.packs import built_in
+
+    try:
+        window = built_in(settings.load().game).window
+        if window is None:
+            return False  # a game Tycho never presses in: nothing to wait for
+        return foreground_executable().lower() == window.lower()
+    except Exception:
+        log.exception("Couldn't tell which window is in front")
+        return True
+
+
 def app_window(
     *,
     apply: Callable[[str, object], bool] = lambda _name, _value: False,
@@ -190,6 +206,7 @@ def app_window(
         listening=listening,
         trying=trying,
         opening=opening,
+        game_in_front=game_in_front,
     )
     window = AppWindow(bridge)
     return window

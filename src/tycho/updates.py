@@ -1,9 +1,11 @@
 """Is there a newer Tycho? One small request to GitHub's releases API (#9).
 
-Tycho never updates itself: it says a newer version is out and where to get it, and
-the player installs it. Anything that goes wrong (offline, GitHub down, rate limited,
-no releases yet) means no message, never an error: it mustn't stop Tycho starting.
-Turn it off with ``check_for_updates = false``.
+Tycho never updates itself on its own: it says a newer version is out, and the player
+either gets it from the release page or presses Download and install in the window
+(``tycho.updater``, #299), which needs the release's installer, as ``Installer``.
+Anything that goes wrong (offline, GitHub down, rate limited, no releases yet) means no
+message, never an error: it mustn't stop Tycho starting. Turn it off with
+``check_for_updates = false``.
 """
 
 import logging
@@ -11,7 +13,7 @@ import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import httpx2
 
@@ -35,10 +37,55 @@ class RateLimited(UpdateError):
     """GitHub answered, but won't say more for now (403 or 429): the PC is online (#376)."""
 
 
+MAX_INSTALLER_BYTES = 1 << 30
+"""No Tycho installer comes near 1 GB (1.0's is 197 MB): a bigger one isn't offered."""
+_SHA256 = re.compile(r"sha256:([0-9a-f]{64})")
+
+
+@dataclass(frozen=True)
+class Installer:
+    """A release's installer, as GitHub lists it: where it is, its size, and the SHA-256
+    GitHub worked out when it was uploaded, which the download must match (#299)."""
+
+    name: str
+    url: str
+    size: int
+    sha256: str
+
+
 @dataclass(frozen=True)
 class Release:
     version: str
     url: str
+    installer: Installer | None = None
+    """None when the release has no installer Tycho can check: the page is offered."""
+
+
+def installer_of(data: Any, tag: str, version: str) -> Installer | None:
+    """The release's ``TychoSetup-<version>.exe``, only from this repo's own release
+    download address and only with GitHub's SHA-256 for it; else None. ``data`` is the
+    releases API's answer: untrusted, so everything is checked."""
+    name = f"TychoSetup-{version}.exe"
+    url = f"https://github.com/{REPO}/releases/download/{tag}/{name}"
+    if version_key(version) is None or tag not in (version, f"v{version}"):
+        return None  # the version goes in a file name: digits and dots only
+    assets = data.get("assets")
+    if not isinstance(assets, list):
+        return None
+    for asset in cast(list[Any], assets):
+        if not isinstance(asset, dict):
+            continue
+        found = cast(dict[str, Any], asset)
+        if found.get("name") != name or found.get("browser_download_url") != url:
+            continue
+        if found.get("state", "uploaded") != "uploaded":
+            return None
+        size, digest = found.get("size"), found.get("digest")
+        match = _SHA256.fullmatch(digest) if isinstance(digest, str) else None
+        if type(size) is not int or not 0 < size <= MAX_INSTALLER_BYTES or match is None:
+            return None
+        return Installer(name=name, url=url, size=size, sha256=match.group(1))
+    return None
 
 
 def version_key(text: str) -> tuple[int, ...] | None:
@@ -102,7 +149,11 @@ def latest_release(get: Callable[[str], Any] = latest_json) -> Release | None:
     try:
         if data.get("draft") or data.get("prerelease"):
             return None
-        return Release(version=str(data["tag_name"]).lstrip("v"), url=str(data["html_url"]))
+        tag = str(data["tag_name"])
+        version = tag.lstrip("v")
+        return Release(
+            version=version, url=str(data["html_url"]), installer=installer_of(data, tag, version)
+        )
     except (AttributeError, KeyError) as e:
         raise UpdateError(f"unexpected answer from GitHub: {e}") from e
 
