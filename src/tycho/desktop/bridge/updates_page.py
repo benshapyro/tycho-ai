@@ -146,7 +146,8 @@ class UpdatesPage(State):
 
     def update_progress(self) -> dict[str, object]:
         """``state``: ``downloading`` (``done`` and ``total`` bytes), ``ready`` (downloaded
-        and checked, waiting for the game to leave the front), ``installing`` (Tycho is
+        and checked, waiting for the game to leave the front; ``unsure``: Tycho couldn't
+        tell which window is in front, so it waits too), ``installing`` (Tycho is
         quitting so the installer can run), ``error`` (``problem``), or "" (nothing)."""
         with self._update_lock:
             return dict(self._update)
@@ -191,13 +192,34 @@ class UpdatesPage(State):
         except OSError as e:
             log.warning("Couldn't save the update: %s", e)
             problem = f"Tycho couldn't save the download ({e.strerror or e}). Try again."
+        except Exception:  # anything else: never left on "Downloading…" (#752)
+            log.exception("The update download failed")
+            problem = "The download didn't finish. Try again, or use the release page."
         with self._update_lock:
+            if self._update_ended:
+                return  # the window's session is over: a new one shows its own (#752)
             if problem or path is None:
                 self._update = {"state": "error", "problem": problem or "Try again."}
+                return
+            if self._cancel_update.is_set():
+                log.info("Update cancelled as its download finished")
+                self._update = {"state": ""}  # Cancel pressed with the last piece: no quit
                 return
             self._update_file = (path, installer)
             self._update["state"] = "ready"
             self._install_now()
+
+    def _end_update(self) -> None:
+        """This window's session is over: a new game was picked and Tycho restarts with a
+        new window and bridge (#295). A download still going is cancelled and one waiting
+        to install is forgotten, so no installer is left to run at a later quit (#752).
+        One already installing stays: Tycho is quitting, which wins over a restart."""
+        self._cancel_update.set()
+        with self._update_lock:
+            if self._update["state"] == "installing":
+                return
+            self._update_ended = True
+            self._update, self._update_file = {"state": ""}, None
 
     def _install_now(self) -> dict[str, object]:
         """With the update lock held: quit, and run the installer once Tycho has let go
@@ -205,13 +227,21 @@ class UpdatesPage(State):
         if self._update_file is None or self._quit is None:
             self._update = {"state": "error", "problem": "Download it again."}
             return dict(self._update)
-        if self._game_in_front():
-            log.info("Update downloaded; waiting until the game isn't in front")
+        if self._update_ended:
+            return {"state": ""}
+        front = self._game_in_front()
+        if front is not False:
+            if front is None:
+                log.info("Update downloaded; can't tell which window is in front, so it waits")
+            else:
+                log.info("Update downloaded; waiting until the game isn't in front")
             self._update["state"] = "ready"
+            self._update["unsure"] = front is None
             return dict(self._update)
         path, installer = self._update_file
         self._after_exit.install(path, installer)
         self._update["state"] = "installing"
+        self._update.pop("unsure", None)
         log.info("Quitting to install Tycho %s", self._update.get("version"))
         self._quit()
         return dict(self._update)

@@ -30,10 +30,14 @@ travel = ["v_toggle_qdrive_engagement", "v_toggle_jump_request"]
 # word Tycho can't place, or only words another action has too, it asks which they mean.
 # The mining laser's fire, type and module (Toggle Laser Beam (High / low)) share "mining
 # laser", and "switch laser tighten" pressed the module in play.
+# The quantum drive too (#756): with a longer look-up description, Claude answered
+# "launch missiles" with it ("Launching missiles.") 3 times in 5. The fast path's own
+# words ("engage quantum", "jump", "punch it") never reach the brain.
 named = [
     "v_toggle_mining_laser_fire",
     "v_toggle_mining_laser_type",
     "v_mining_use_permanent_modifier",
+    "v_toggle_qdrive_engagement",
 ]
 
 # Words in an action's name or label that mean it flips or cycles a state: pressed for

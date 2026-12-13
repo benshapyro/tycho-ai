@@ -90,6 +90,27 @@ def test_a_failed_download_of_a_new_patch_keeps_the_old_copy(tmp_path: Path) -> 
     assert found.version == "4.10.3-LIVE.1"
 
 
+def test_an_empty_or_much_smaller_download_never_replaces_a_good_copy(tmp_path: Path) -> None:
+    """#759: the API renamed a field, or served a patch before its data: every route
+    said "I don't know a place called X" for the whole patch."""
+    many = [Entry(str(n), f"Place {n}") for n in range(10)]
+    things = Counted(many)
+    get(things.kind, FakeWiki([], version="4.10.3-LIVE.1"), tmp_path)
+    for left in ([], many[:4]):
+        things.entries = left
+        found = get(things.kind, FakeWiki([], version="4.10.4-LIVE.2"), tmp_path)
+        assert found.stale
+        assert len(found) == 10
+    assert [p.name for p in tmp_path.glob("things-*")] == ["things-4.10.3-LIVE.1.sqlite"]
+    things.entries = many[:6]  # a patch may drop a few
+    assert len(get(things.kind, FakeWiki([], version="4.10.4-LIVE.2"), tmp_path)) == 6
+
+
+def test_an_empty_download_with_nothing_on_disk_is_a_library_error(tmp_path: Path) -> None:
+    with pytest.raises(LibraryError, match="nothing in it"):
+        get(Counted([]).kind, FakeWiki([]), tmp_path)
+
+
 def test_nothing_on_disk_and_offline_is_a_library_error(tmp_path: Path) -> None:
     wiki = FakeWiki([])
     wiki.offline = True

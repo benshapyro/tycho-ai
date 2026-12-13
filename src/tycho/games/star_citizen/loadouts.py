@@ -40,13 +40,19 @@ FRESH_SECONDS = 6 * 3600.0
 """A stock loadout changes only with a patch."""
 
 
-def loadout(record: Mapping[str, Any]) -> dict[str, list[str]]:
-    """Each kind of part the ship comes fitted with, biggest first: {"guns": ["4x S3
-    CF-337 Panther Repeater"], "shields": ["2x S1 AllStop (Military C)"]}."""
+type Loadout = dict[str, list[dict[str, object]]]
+"""Each kind of part, biggest first: its rows' item, count (when over one) and size."""
+
+
+def loadout(record: Mapping[str, Any]) -> Loadout:
+    """Each kind of part the ship comes fitted with, biggest first: {"guns": [{"item":
+    "CF-337 Panther Repeater", "count": 4, "size": "S3"}], "shields": [{"item": "AllStop
+    (Military C)", "count": 2, "size": "S1"}]}. The size has its own field, as the
+    loadout card has its own column for it, so it isn't said twice there (#754)."""
     found: dict[str, Counter[tuple[int, str]]] = {}
     for kind, size, name in _parts(cast(Sequence[Any], record.get("ports") or []), 0):
         found.setdefault(KINDS[kind], Counter())[(size, name)] += 1
-    out: dict[str, list[str]] = {}
+    out: Loadout = {}
     for slot in KINDS.values():
         if slot not in found:
             continue
@@ -90,10 +96,13 @@ def _part(kind: str, item: Mapping[str, Any], installed: object) -> tuple[str, i
     return kind, size, said
 
 
-def _row(count: int, size: int, name: str) -> str:
-    many = f"{count}x " if count > 1 else ""
-    sized = f"S{size} " if size > 0 else ""
-    return f"{many}{sized}{name}"
+def _row(count: int, size: int, name: str) -> dict[str, object]:
+    row: dict[str, object] = {"item": name}
+    if count > 1:
+        row["count"] = count
+    if size > 0:
+        row["size"] = f"S{size}"
+    return row
 
 
 class Loadouts:
@@ -101,9 +110,9 @@ class Loadouts:
 
     def __init__(self, source: WikiSource, clock: Callable[[], float] = time.monotonic) -> None:
         self._source = source
-        self._kept: Fresh[dict[str, list[str]]] = Fresh(FRESH_SECONDS, clock)
+        self._kept: Fresh[Loadout] = Fresh(FRESH_SECONDS, clock)
 
-    async def of(self, key: str) -> dict[str, list[str]]:
+    async def of(self, key: str) -> Loadout:
         """The ship's stock loadout. Raises ``WikiError`` if the API doesn't answer
         with a record for it."""
         if (kept := self._kept.get(key)) is not None:

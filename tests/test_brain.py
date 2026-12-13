@@ -1098,6 +1098,8 @@ def test_a_reply_carries_what_its_request_looked_up() -> None:
     assert looked_up("ship_lookup", names, web=False) == (
         "looked up ship_lookup (Cutlass Black, Galaxy, loadout)"
     )
+    flagged = {"names": ["Galaxy"], "loadout": True}  # a flag isn't words (#754)
+    assert looked_up("ship_lookup", flagged, web=False) == "looked up ship_lookup (Galaxy)"
 
 
 def test_other_look_ups_dont_say_theyre_waiting() -> None:

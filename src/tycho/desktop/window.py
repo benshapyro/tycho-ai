@@ -145,6 +145,13 @@ class AppWindow:
         chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=kinds)
         return str(chosen[0]) if chosen else None
 
+    def session_over(self) -> None:
+        """Tycho restarts with a new window and bridge (#295): this bridge's update, if
+        one is downloading or waiting, is dropped so it can't install later (#752)."""
+        end: Callable[[], object] | None = getattr(self._bridge, "_end_update", None)
+        if end is not None:
+            end()
+
     def close(self) -> None:
         """Tycho is quitting: close the window, and never open another."""
         with self._lock:

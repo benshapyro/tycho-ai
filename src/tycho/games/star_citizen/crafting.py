@@ -42,6 +42,8 @@ SHARED_NOTE = (
     "effect, and the game data doesn't say how they combine, so don't add them up"
 )
 NONE_LISTED = "none listed in the game data: don't make up a number"
+NOT_LOADED = "the quality data didn't load this time: don't make up a number"
+"""A quality was asked about, but only the list's record came back, which has no slots."""
 NO_NUMBER = "no number in the game data"
 LOWEST_QUALITY = 1
 """A recipe's minimum quality (0 to 1000) at or below this is any quality: not said."""
@@ -51,9 +53,9 @@ def _quality(blueprint: Mapping[str, Any], asked: int | None) -> dict[str, objec
     """What each material's quality does to what's made ("Iron": ["Impact Force x0.925
     to x1.075, higher is better"]), at ``asked`` too, and any minimum quality above
     the lowest. Only a recipe's own record has its slots: the list's has none, and
-    then nothing is said about quality."""
+    then nothing is said about quality, unless the player asked about one (#754)."""
     if "requirement_groups" not in blueprint:
-        return {}
+        return {"quality_effects": NOT_LOADED} if asked is not None else {}
     effects: dict[str, list[str]] = {}
     at: dict[str, list[str]] = {}
     least: dict[str, int] = {}

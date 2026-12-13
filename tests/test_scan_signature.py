@@ -92,6 +92,23 @@ def test_every_total_is_exact_for_the_whole_table() -> None:
     assert sum(len(made) > 1 for made in totals.values()) == 34
 
 
+def test_the_source_names_the_newest_patch_as_versions_sort() -> None:
+    """#758: "4.10" sorted before "4.9" as text, so the source named the older patch."""
+    newer = Signature("Agricium", 3580, "ore", "4.10.3", "community mining tables")
+    table = Signatures((BERYL, newer))
+    assert table.patches == ("4.9", "4.10.3")
+    assert "checked in patch 4.10.3" in _ask("3,540", table)["source"]
+
+
+def test_a_scan_is_kept_for_the_follow_ups_unlike_a_fleet_note() -> None:
+    """#758: instant, but a real look-up: "and two of them?" needs it."""
+    from tycho.brain.lookups import recorded
+    from tycho.games.star_citizen.fleet import FleetUpdate
+
+    assert recorded(ScanSignature(_table()))
+    assert not recorded(FleetUpdate.__new__(FleetUpdate))
+
+
 def test_it_answers_at_once() -> None:
     lookup = ScanSignature(_table())
     assert lookup.instant is True
@@ -122,8 +139,17 @@ def test_it_answers_at_once() -> None:
         ("thirty five hundred forty", 3540),
         ("three thousand five hundred forty", 3540),
         ("seventeen seven hundred", 17700),
-        ("seventeen point seven K", 0),
+        ("seventeen point seven K", 17700),
         ("17.7k", 17700),
+        # #758: a short form inside a sentence, a point before "thousand", and a stray
+        # number word before written digits.
+        ("it's 17.7k", 17700),
+        ("17.700k", 17700),
+        ("ten point six thousand", 10600),
+        ("10.6 thousand", 10600),
+        ("this one 10,620", 10620),
+        ("point six thousand", 0),
+        ("ten point six", 0),
         ("3k", 3000),
         ("a signature of 3,540 I think", 3540),
         ("Twenty-One Two Forty", 21240),
@@ -136,6 +162,11 @@ def test_a_spoken_number_is_read_as_it_was_meant(said: str, number: int) -> None
         assert read_as[0] == number
     else:  # not a way Tycho reads a number: it never half-reads one into a match
         assert all(n not in matches(_table()) for n in read_as)
+
+
+def test_a_stray_word_before_written_digits_is_read_without_it_first() -> None:
+    assert readings("this one 10,620") == [10620, 110620]
+    assert _ask("I've got one at 10,620")["number"] == "10,620"
 
 
 def test_the_plain_reading_comes_first_and_the_table_picks() -> None:

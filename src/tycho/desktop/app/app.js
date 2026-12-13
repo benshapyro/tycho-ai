@@ -668,6 +668,7 @@
   // Download and install's progress, as the bridge says it (#299).
   function installWords(p) {
     if (p.state === "downloading") return [`Downloading… ${megabytes(p.done)} of ${megabytes(p.total)} MB`, "note"];
+    if (p.state === "ready" && p.unsure) return ["Downloaded and checked. Tycho couldn't tell which window is in front, so it waits: press Install now with the game in the background.", "ok-line"];
     if (p.state === "ready") return ["Downloaded and checked. It waits while the game is in front: press Install now.", "ok-line"];
     if (p.state === "installing") return ["Checked. Tycho is closing, and the installer opens in a moment.", "ok-line"];
     if (p.state === "error") return [p.problem || "Couldn't download it. Try again.", "err"];

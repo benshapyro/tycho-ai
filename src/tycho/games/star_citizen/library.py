@@ -37,6 +37,9 @@ log = logging.getLogger(__name__)
 FOLDER = "library"
 """The library's folder, in ``paths.knowledge_dir()``."""
 _KIND = re.compile(r"[a-z][a-z0-9_]{0,31}")
+SHORT_SHARE = 0.5
+"""A download with under this share of the last copy's entries is taken as broken, not
+as the patch: the source renamed a field, or served a patch before its data (#759)."""
 
 
 class LibraryError(Exception):
@@ -106,6 +109,9 @@ async def shelf(
             log.warning("Library: %s is unreadable (%s); downloading it again", path, e)
     try:
         entries = await kind.fetch(source)
+        before = await asyncio.to_thread(newest, kind, folder)
+        if short := too_few(len(entries), len(before) if before is not None else None):
+            raise WikiError(short)
     except WikiError as e:
         return await _fallback(kind, folder, f"couldn't download the {version} {kind.name} ({e})")
     found = Shelf(kind.name, version, today().isoformat(), tuple(entries))
@@ -120,6 +126,17 @@ async def shelf(
     else:
         log.info("Library: %d %s for %s, saved to %s", len(found), kind.name, version, path)
     return found
+
+
+def too_few(found: int, before: int | None) -> str:
+    """Why a download of ``found`` entries can't be right, or "": none at all, or under
+    ``SHORT_SHARE`` of the ``before`` the last copy had. It never replaces a good copy
+    then: the older copy, or the backup source, answers instead (#759)."""
+    if found <= 0:
+        return "it had nothing in it"
+    if before and found < before * SHORT_SHARE:
+        return f"it had {found} entries, against {before} before"
+    return ""
 
 
 def newest(kind: Kind, folder: Path) -> Shelf | None:
