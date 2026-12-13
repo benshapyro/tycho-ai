@@ -67,7 +67,7 @@ In code, the loader turns the folder into one frozen `GamePack` value. The built
 In advisor mode:
 - **The gate refuses every press, first, whatever asks.** It's the first check in `safety.check`, so no command, sequence, brain output or confirmation can get past it.
 - The brain is offered no `run_actions` or `run_sequence`, and the briefing says Tycho can't press keys in this game, and why.
-- The pack may not have `commands.toml`, a `keybinds` part or `window`: the loader refuses an advisor pack that has them.
+- The pack may not have `commands.toml` or a `keybinds` part: the loader refuses an advisor pack that has them. (It may name a `window`, for looking only: see the amendment of 13 December 2026 on Slay the Spire 2, below.)
 - The app and `tycho check` say which mode the game is in, and why, in the pack's words.
 
 The player can't turn key actions on in an advisor pack. In a `keys` pack the player may choose advisor mode for themselves (a setting that, like ADR 5's `lower_only`, can only make Tycho do less).
@@ -158,7 +158,7 @@ ADR 8's game-pack layer is settled here: data only, with built-in parts named by
 
 **Decision.** Tycho switches to the game in front by itself:
 
-- **A pack names its game's programs.** `programs` in `pack.toml` lists the game's program names (like `SlayTheSpire2.exe`). A pack with key actions has its `window` as its first program. An advisor pack still has no `window`, so it can name programs without being able to press, look or plot.
+- **A pack names its game's programs.** `programs` in `pack.toml` lists the game's program names (like `SlayTheSpire2.exe`). A pack with key actions has its `window` as its first program. An advisor pack can name programs without being able to press or plot (and look only if it names a `window`, below).
 - **Only the name of the program in front.** Once a second, Tycho reads the file name of the program whose window is in front, as the press check already does. It reads nothing else about any program: no list of what's running, no memory, no window contents.
 - **Held, and only while idle.** Another known game in front for 5 seconds switches. Never during a request, a confirmation, a sequence, while Tycho is speaking, or while it's paused. A program that's no game, or the game Tycho is on, starts the count again.
 - **It switches as picking it in Settings does.** The `game` setting is saved and the voice loop starts again, letting go of any key as it stops. Once it's listening, Tycho says "Switched to <game>." once. Tycho's window opens again only if it was open.
@@ -168,3 +168,19 @@ ADR 8's game-pack layer is settled here: data only, with built-in parts named by
 - **Only with the tray.** The restart goes through the tray's host (#295), so a terminal `tycho run` with no tray never switches.
 
 **Consequences.** `GamePack.programs` and the `switch_games` setting. The watch is `runtime/switching.py`, with the program in front as a function it's given, so tests need no Windows. A PC check switches between two games once before a release. Downloadable packs ([#482](https://github.com/benshapyro/tycho-ai/issues/482)) stay out.
+
+## Amendment, 13 December 2026: Slay the Spire 2, the second advisor pack
+
+*Status: proposed. The maintainer agreed to the direction on 13 December 2026 (the 1.1 and 1.2 plan, "yes to all", [#642](https://github.com/benshapyro/tycho-ai/issues/642)); this text needs the maintainer's approval in its pull request.*
+
+**Context.** The plan names Slay the Spire 2 as the next game, as a coach that presses nothing. Its cards change every few weeks in Early Access, so the brain can't trust what it remembers: it has to read the cards off the screen when the player asks. Looking (ADR 14) needs the game's window, and advisor packs couldn't name one.
+
+**Decision.**
+
+- **Slay the Spire 2 is a pack, `slay-the-spire-2`, in advisor mode.** Tycho answers, looks at the screen when asked and shows cards. The gate refuses every press first, as for any advisor pack.
+- **An advisor pack may name a `window`, for looking only.** It's where "take a look" looks and the first of its `programs`. It never makes a press possible: advisor mode refuses every press before any focus check, and an advisor pack still may not have `commands.toml`, a `keybinds` part or a `route`.
+- **Everything in the pack is in Tycho's own words.** No card, relic or story text from the game or from wikis (the community wiki is CC BY-SA 4.0; the game's text is Mega Crit's), and no game art. The briefing tells the brain never to state a card's numbers from memory: it reads them off the screen or offers to look.
+- **Never the seed, never inside the game.** Tycho never uses or asks for a run's seed, and suggests nothing that shows what's coming. Nothing is put into the game: no mod, no injection, no memory reading.
+- **Reading the run comes later.** Reading the run's save and the game's log (both plain files the game writes, no mod needed) is part 2, built from lines captured on a real PC, with the seed left out. It needs no change to this amendment beyond naming the files.
+
+**Consequences.** `pack.py` lets an advisor pack have `window`. The pack has its own eval cases, including press requests that must be refused and a request for the seed. Mega Crit's Content Policy (read 13 December 2026) covers free mods with no claim to be official; it says nothing on outside tools, so anything public or paid about this pack is the maintainer's call.

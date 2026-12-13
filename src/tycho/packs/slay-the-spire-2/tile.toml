@@ -1,0 +1,11 @@
+# The Tile in Slay the Spire 2 (ADR 16, ADR 18): cards over the game, in the pack's
+# ember. The window's Tile page shows this card as the preview.
+
+[sample]
+title = "Next floors"
+label = "Your path"
+rows = [
+    ["Floor 6", "Rest site", "Heal or upgrade"],
+    ["Floor 7", "Elite", "Relic"],
+    ["Floor 8", "Merchant", "Remove a Strike"],
+]
