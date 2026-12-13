@@ -143,11 +143,17 @@ def test_an_fps_weapon_with_where_to_buy_and_how_to_craft() -> None:
             "craft_time": "4 minutes",
             "known_from_start": False,
             "unlocked_by_missions": 21,
-            "quality_improves": {
-                "Lindinium": ["Recoil Kick"],
-                "Iron": ["Impact Force", "Fire Rate"],
+            "quality_effects": {
+                "Lindinium": ["Recoil Kick x1.2 to x0.8, lower is better"],
+                "Iron": [
+                    "Impact Force x0.925 to x1.075, higher is better",
+                    "Fire Rate x0.88 to x1.12, higher is better",
+                ],
             },
+            "quality_note": crafting.QUALITY_NOTE,
+            "shared_stats_note": crafting.SHARED_NOTE.format(stats="Fire Rate"),
             "min_quality": {"Iron": 300},
+            "dismantle_returns": ["Iron 0.015 SCU"],
             "materials_note": crafting.MATERIALS_NOTE,
         },
     }
@@ -159,7 +165,8 @@ def test_without_the_recipes_own_record_the_list_s_record_will_do() -> None:
     record = _item("FS-9 LMG")
     crafting = facts(record, asyncio.run(Items(wiki).blueprint(record)))["crafting"]
     assert crafting["ingredients"] == ["Lindinium 0.06 SCU", "Iron 0.03 SCU", "Dolivine x1"]  # type: ignore[index]
-    assert "quality_improves" not in crafting  # type: ignore[operator]
+    assert "quality_effects" not in crafting  # type: ignore[operator]
+    assert crafting["dismantle_returns"] == ["Iron 0.015 SCU"]  # type: ignore[index]
 
 
 def test_ship_components_and_armor() -> None:

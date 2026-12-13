@@ -178,6 +178,9 @@ class FakeWiki:
         self, vehicles: list[dict[str, Any]], version: str = "4.10.2-LIVE.1", per_page: int = 2
     ) -> None:
         self.vehicles = vehicles
+        self.records: dict[str, dict[str, Any]] = {}
+        """Each ship's own record, by class name (``/api/vehicles/{class name}``)."""
+        self.delay = 0.0
         self.version = version
         self.per_page = per_page
         self.offline = False
@@ -200,6 +203,9 @@ class FakeWiki:
                 "data": self.vehicles[start : start + self.per_page],
                 "meta": {"last_page": last},
             }
+        if path.startswith("/api/vehicles/") and (key := path.rsplit("/", 1)[1]) in self.records:
+            await asyncio.sleep(self.delay)
+            return {"data": self.records[key]}
         raise WikiError(f"{path}: not found")
 
 

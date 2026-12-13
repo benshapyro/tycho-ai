@@ -16,6 +16,7 @@ from typing import cast
 from tycho.brain.lookups import LookupResult, failure
 from tycho.games.star_citizen.data import ShipDataError, ensure
 from tycho.games.star_citizen.items import FRESH_SECONDS
+from tycho.games.star_citizen.loadouts import Loadouts
 from tycho.games.star_citizen.ships import (
     Ambiguous,
     IsAnItem,
@@ -32,6 +33,10 @@ from tycho.knowledge.fresh import Fresh
 log = logging.getLogger(__name__)
 
 MAX_NAMES = 3
+SECONDS = 4.0
+"""Matching is local and quick; a stock loadout asks the Wiki API (#617)."""
+LOADOUT_SECONDS = 2.5
+"""How long a stock loadout may take (about 0.3 s): a slow one is left out, said so."""
 SEARCH_SECONDS = 1.5
 """How long a miss waits for the Wiki API's search (about 0.3 s): well inside the
 look-up's 2.5 s, so a slow search leaves the miss as it was, not a timeout."""
@@ -39,6 +44,11 @@ SOURCE = (
     "Star Citizen Wiki API (api.star-citizen.wiki), from the game files; "
     "ships still in concept from UEX (uexcorp.space)"
 )
+
+NO_LOADOUT_CONCEPT = "none: it's still in concept, so the game has no parts for it"
+NO_LOADOUT_SLOW = "the Wiki API was too slow to answer; don't guess the parts"
+NO_LOADOUT_DOWN = "the Wiki API didn't answer; don't guess the parts"
+NO_LOADOUT_LISTED = "no fitted parts listed in the game data"
 
 DESCRIPTION = """\
 Look up Star Citizen ships and ground vehicles in data from the current patch's \
@@ -52,10 +62,14 @@ and to compare ships: pass up to three names in one call. Names can be informal 
 ("Connie", "the Cat", "Cutlass Black"). If a name matches several ships, the result lists them: \
 pick the one the player meant, or ask. Don't use it for general questions (which \
 ship is good for what, how a mechanic works), ship components or weapons, or \
-commodity prices."""
+commodity prices. For what a ship comes fitted with (guns, missiles, shields, \
+power plants, coolers, quantum drive, mining lasers: its stock loadout, by size), \
+set loadout: it fills a loadout card."""
 
 
 class ShipLookup:
+    seconds = SECONDS
+
     def __init__(
         self,
         source: WikiSource,
@@ -75,6 +89,7 @@ class ShipLookup:
         # The search allows 60 requests a minute, and a name that missed once
         # misses again, so its answers are kept a while, as Items does (#221).
         self._searched: Fresh[list[Hit]] = Fresh(FRESH_SECONDS, clock)
+        self._loadouts = Loadouts(source, clock)
 
     @property
     def library(self) -> ShipLibrary | None:
@@ -97,7 +112,12 @@ class ShipLookup:
                     "type": "array",
                     "items": {"type": "string"},
                     "description": "One to three ship or vehicle names, as the player said them.",
-                }
+                },
+                "loadout": {
+                    "type": "boolean",
+                    "description": "True when the player asks what a ship is fitted "
+                    "with: adds each ship's stock loadout.",
+                },
             },
             "required": ["names"],
             "additionalProperties": False,
@@ -139,14 +159,35 @@ class ShipLookup:
                 for f in found
             )
         )
+        ships = [answer(f) for f in found]
+        if arguments.get("loadout") is True:
+            await asyncio.gather(*(self._fit(f, s) for f, s in zip(found, ships, strict=True)))
         result = {
             "source": SOURCE,
             "game_version": library.patch,
             "as_of": library.as_of,
             "stale": library.stale,
-            "ships": [answer(f) for f in found],
+            "ships": ships,
         }
         return LookupResult(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+
+    async def _fit(self, found: object, said: dict[str, object]) -> None:
+        """Adds a ship's stock loadout to what's said about it, or why there's none."""
+        if not isinstance(found, Ship):
+            return
+        if found.is_concept:
+            said["stock_loadout"] = NO_LOADOUT_CONCEPT
+            return
+        try:
+            fitted = await asyncio.wait_for(self._loadouts.of(found.key), LOADOUT_SECONDS)
+        except TimeoutError:
+            said["stock_loadout"] = NO_LOADOUT_SLOW
+            return
+        except WikiError as e:
+            log.debug("No stock loadout for %s: %s", found.key, e)
+            said["stock_loadout"] = NO_LOADOUT_DOWN
+            return
+        said["stock_loadout"] = fitted or NO_LOADOUT_LISTED
 
     async def _rescue(
         self, library: ShipLibrary, missed: NotFound, hits: Awaitable[list[Hit] | None]
