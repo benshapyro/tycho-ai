@@ -115,3 +115,28 @@ Checked 1 November 2026 (details in the research note):
 - Web search costs about 1 cent a search, on top of the request, and about 3 cents when it falls back to the open web (most "where is" and "how do I" questions), which also takes about 11 s instead of 4.5 s.
 - Trade depends on UEX keeping anonymous reads open.
 - First run downloads the local copy, which takes a minute or two.
+
+## Amendment, 13 December 2026: the local game library, answered from first
+
+*Status: accepted. The maintainer set the direction on 28 November 2026 ("a local database Tycho controls is the main source, the websites the backup and refresh, proven by benchmarks first", [#740](https://github.com/benshapyro/tycho-ai/issues/740)) and approved the 1.1 plan that builds it on 13 December 2026. The maintainer approved this text on 13 December 2026 ("ADRs ok", #753).*
+
+**Context.** The ship data is already a local copy per patch. Everything else is asked online when the player asks: 0.35 to 1.34 s a question in `tools/bench/lookup_times.py` (13 December 2026), and nothing at all when a site is down. A local copy answers in milliseconds and works offline.
+
+**Decision.**
+
+- **Tycho keeps a local game library** on the player's PC: one read-only SQLite file per kind of data and per patch, in its data folder, built from the same sources (the Star Citizen Wiki API first), never in the repository, as above. A question is answered from the library first. The source is the refresh (each new patch, when Tycho checks at its first use) and the backup (while the first copy downloads, or when there's none).
+- **A kind of data moves to the library only after a benchmark** in `tools/bench/` shows it's at least as right as the online look-up and faster or cheaper. Prices stay online: they change by the hour.
+- **Places are the first kind** (route places, ADR 3's amendment of the same day). Measured with `tools/bench/library_times.py`, 27 place questions, patch 4.10.3:
+
+  | | Places known | Right | Wrong | Not found | First question | Then |
+  |---|---|---|---|---|---|---|
+  | **Library (the game's map list)** | **579** | **27** | **0** | **0** | **0.04 s** | **0.5 ms** |
+  | UEX's terminal list, online | 184 | 22 | 1 | 4 | 1.4 s | 2.3 ms |
+
+  Building the copy took 0.7 s, and opening it at the next start 1.7 ms.
+- **A question never waits for a download longer than its look-up's time.** Until the copy is in, the online source answers.
+
+**Consequences.**
+- "Not in v1: places" above is now done for routes. Items and crafting, mining locations and ships' loadouts can follow, each after its own benchmark.
+- An older patch's copy can answer for a while after a patch, until the new one downloads; it's marked stale.
+- The library's folder grows by about one file per kind; old patches' files are deleted when a new one is saved.

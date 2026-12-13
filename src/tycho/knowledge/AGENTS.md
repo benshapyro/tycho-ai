@@ -12,6 +12,15 @@ This folder holds what any game uses: web search (`web.py`) and kept answers (`f
 - **Web search through Anthropic** (`web.py`, ADR 15), with only an Anthropic key: the game pack's sites first. With `web_search_open` (#354, on by default; off means the sites only), a search that finds no clear answer there (the first request starts its reply FOUND, PARTIAL or NONE) tries the open web and reads a page, told what the sites said; its own tag must be at least as good, or the sites' answer stands. Reddit's pages are never read (`NO_PAGE_READS`), only its snippets. Measure changes with `tools/bench/web_trial.py`.
 - **Never** scrape a site whose terms forbid it. Erkul blocks AI crawlers, and RSI's terms forbid bots (the maintainer decided against its status feed, #154).
 
+## The local game library (#740, ADR 15's amendment of 13 Dec 2026)
+
+Tycho answers from a local copy first, with the websites as the backup and the refresh. `games/star_citizen/library.py` keeps one read-only SQLite file per kind of data and per patch in `paths.knowledge_dir()/library` (`places-4.10.3-LIVE.13165946.sqlite`), built on the player's PC, never in the repository.
+
+- **A kind moves to the library only after a benchmark** shows it's at least as right as the online look-up and faster or cheaper (Ben, 28 Nov 2026). Write the benchmark in `tools/bench/` first (`library_times.py` is the pattern: the same questions through both, graded, timed), and put its numbers in the PR. Places are the first kind; prices stay online (they change by the hour).
+- **Adding a kind** is a `Kind(name, schema, fetch)`: `fetch` downloads every `Entry(key, name, facts)` for the current patch and raises `WikiError` on any failure; `facts` is JSON. Then `await shelf(kind, source, folder)` gives the current patch's `Shelf` (from disk, else downloaded and saved, else the newest copy on disk with `stale=True`; `LibraryError` if there's none), and `newest(kind, folder)` the newest copy on disk without asking anything online. Read the `Shelf`'s `entries` in memory; bump `schema` whenever the facts change, so old copies are downloaded again.
+- **Never make a question wait for the download** longer than its look-up's time: answer from the online source (or the stale copy) meanwhile, as `map_places.LibraryPlaces` does with UEX's list (`FIRST_WAIT`).
+- The ship data (`data.py`) came first and keeps its own file and format.
+
 ## Rules
 
 - **Resolve names in code, not by Claude retrying.** Speech-to-text writes "quantanium", "S F nine", "cutty black". Match against the source's own names, try a few spellings, and keep a fuzzy cutoff high enough that "unobtainium" isn't Quantainium (0.88 in `mining.py`).

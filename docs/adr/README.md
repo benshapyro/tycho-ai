@@ -6,7 +6,7 @@ Each record explains one decision: the context, what was decided, and what follo
 |---|---|---|
 | [1](0001-build-from-scratch-in-python.md) | Build from scratch, in Python | Accepted |
 | [2](0002-cascaded-voice-pipeline.md) | Cascaded voice pipeline, measured before committing | Accepted after the latency spike; providers superseded in part by 6 and 9 |
-| [3](0003-staying-within-cig-rules.md) | Staying within CIG's rules | Accepted; amended 23 Nov 2026 (typing a place name into the star map); amended 23 Nov 2026 (clicking the search box); amended 24 Nov 2026 (the second click closes the search panel) |
+| [3](0003-staying-within-cig-rules.md) | Staying within CIG's rules | Accepted; amended 23 Nov 2026 (typing a place name into the star map); amended 23 Nov 2026 (clicking the search box); amended 24 Nov 2026 (the second click closes the search panel); amended 13 Dec 2026 (place names from the game's own map list) |
 | [4](0004-built-for-every-player.md) | Built for every player, modular at the seams | Accepted; privacy amended 14 Nov 2026 (opt-in crash reports) |
 | [5](0005-settings-one-schema-three-ways-in.md) | Settings: one schema, three ways in | Accepted |
 | [6](0006-cloud-brain-local-ears.md) | Cloud brain, local ears | Accepted; amended by 9 |
@@ -18,7 +18,7 @@ Each record explains one decision: the context, what was decided, and what follo
 | [12](0012-modes-before-shared-keys.md) | Keep the player's bindings; set the mode before a shared key | Accepted |
 | [13](0013-spoken-confirmation-and-action-log.md) | Spoken confirmation and the action log | Accepted |
 | [14](0014-the-brain-voice-and-sequences.md) | The brain, its voice, and sequences | Accepted; amended 22 Nov 2026 (looking when asked, speaking up); amended 23 Nov 2026 (keeping and searching history); amended 23 Nov 2026 (a local check before a press); amended 23 Nov 2026 (the check aims the click) |
-| [15](0015-knowledge.md) | Knowledge: look-ups, sources and the player's fleet | Accepted; amended after the source checks |
+| [15](0015-knowledge.md) | Knowledge: look-ups, sources and the player's fleet | Accepted; amended after the source checks; amended 13 Dec 2026 (the local game library) |
 | [16](0016-the-tile.md) | The Tile: a panel over the game, drawn by Tycho | Accepted; the HUD colours per ship still to check in game |
 | [17](0017-the-app.md) | The app: one Tycho, a tray icon and a window | Accepted; amended 15 Nov 2026 (the window's second layout) |
 | [18](0018-game-packs.md) | Game packs: data folders, built-in readers, and a hardened Windows app | Accepted |

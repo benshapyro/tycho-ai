@@ -305,11 +305,18 @@ def _trade(_: Workshop) -> Built:
 
 
 def _places() -> Places:
+    """The game's own map list from the local library (#690), with UEX's list while the
+    first copy downloads; both clients are closed with the session (#644)."""
+    from tycho import paths
+    from tycho.games.star_citizen.library import FOLDER
+    from tycho.games.star_citizen.map_places import LibraryPlaces
     from tycho.games.star_citizen.places import UexPlaces
     from tycho.games.star_citizen.uex import UexApi
+    from tycho.games.star_citizen.wiki import WikiApi
 
-    uex = UexApi()
-    return UexPlaces(uex, uex.aclose)  # closed with the session (#644)
+    uex, wiki = UexApi(), WikiApi()
+    backup = UexPlaces(uex, uex.aclose)
+    return LibraryPlaces(wiki, paths.knowledge_dir() / FOLDER, backup, wiki.aclose)
 
 
 def _settings(workshop: Workshop) -> Built:
@@ -432,6 +439,6 @@ BUILT_IN = Registry(
         HISTORY: _history,
         "web": _web,
     },
-    # games/star_citizen/places.py: UEX's list, until the game's own (#588).
+    # games/star_citizen/map_places.py: the game's own map list, UEX's as backup (#690).
     places={"star-citizen": _places},
 )

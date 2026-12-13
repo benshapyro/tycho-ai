@@ -8,6 +8,7 @@ Paths are the API's current, unversioned ones (``/api/vehicles``, ``/api/items``
 ``/api/v2/*`` still answers the same, but isn't in its OpenAPI spec (#153).
 """
 
+import asyncio
 import logging
 import re
 from collections.abc import Mapping
@@ -128,3 +129,41 @@ async def all_vehicles(source: WikiSource) -> list[dict[str, Any]]:
         page += 1
     log.debug("Downloaded %d vehicles from the Star Citizen Wiki API", len(vehicles))
     return vehicles
+
+
+LOCATIONS_PATH = "/api/locations"
+LOCATIONS_PAGE = 200
+"""The most a page holds: the 2,034 records of 4.10.3 come in 11 pages."""
+LOCATIONS_AT_ONCE = 4
+"""Pages asked for at once after the first: about 2 s for all of them, not 10."""
+
+
+async def all_locations(source: WikiSource) -> list[dict[str, Any]]:
+    """Every place in the game's own location list (planets, moons, stations, outposts,
+    points of interest...), the first page, then the rest a few at a time. Sorted by
+    ``uuid``: by name, its default, records with the same name move between pages and
+    some came twice and others never (13 Dec 2026)."""
+
+    async def page(number: int) -> tuple[list[dict[str, Any]], int]:
+        params: dict[str, str | int] = {
+            "page[size]": LOCATIONS_PAGE,
+            "page[number]": number,
+            "sort": "uuid",
+        }
+        data = await source.get(LOCATIONS_PATH, params)
+        try:
+            return list(data["data"]), int(data["meta"]["last_page"])
+        except (KeyError, TypeError, ValueError) as e:
+            raise WikiError(f"unexpected locations page {number}") from e
+
+    first, last = await page(1)
+    gate = asyncio.Semaphore(LOCATIONS_AT_ONCE)
+
+    async def limited(number: int) -> list[dict[str, Any]]:
+        async with gate:
+            return (await page(number))[0]
+
+    rest = await asyncio.gather(*(limited(n) for n in range(2, last + 1)))
+    locations = first + [record for records in rest for record in records]
+    log.debug("Downloaded %d locations from the Star Citizen Wiki API", len(locations))
+    return locations

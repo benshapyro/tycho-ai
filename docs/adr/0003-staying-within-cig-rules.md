@@ -170,3 +170,22 @@ Some "power user" automation requests will be declined by design.
 
 **Consequences.**
 - At most four clicks per request, all on the map, with NAV set first and a fresh frame before each. Clearing happens once at most, and only on the box's own x.
+
+## Amendment, 13 December 2026: place names from the game's own map list
+
+*Status: accepted. The maintainer chose the Star Citizen Wiki API's copy of the game's map list first, with a reader for the game's own files only if a PC test shows it's needed, on 13 December 2026 (decision 1 of the 1.1 plan, "yes to all"). The maintainer approved this text on 13 December 2026 ("ADRs ok", #753).*
+
+**Context.** The 25 November amendment took place names from UEX's terminal list "until Tycho reads the game's own". The Star Citizen Wiki API publishes the game's own location records for the current patch (`/api/locations`, 2,034 records on 4.10.3). The game marks each one a valid quantum travel destination or not, and hidden on the star map or not. That gives 579 names the map plots to, where UEX's list has 184. It also gives each planet's and moon's own id as Game.log writes it: `pyro3` is Bloom, `stanton1` is Hurston.
+
+**Decision.** This replaces "Names come from UEX's list until Tycho reads the game's own" in the 25 November amendment. The rest of it stands.
+
+- **Names come from the game's own map list**, as the Star Citizen Wiki API publishes it for the current patch: only places the game marks a valid quantum travel destination and doesn't hide on the star map, and only finished names (never "<= UNINITIALIZED =>", "WIP" names or internal ones such as "Pyro3 Outpost Col S Frm Otlw 001"). The list is downloaded once per patch and kept on the player's PC, in the local game library (ADR 15's amendment of the same day).
+- **UEX's list is only the backup**: while the first copy is still downloading (a route request waits at most 2.5 s for it), and when there's no copy and the Wiki API can't be reached. An older patch's copy is used before UEX's list.
+- **The route line's id is checked by the list first.** A planet's or moon's own id (`pyro3`) names it. Otherwise one of the place's whole names must be the id's first word (`levski_all-001` names Levski). Anything else is reported as not checked, never as done, as before.
+- **The game's own files only if needed.** A reader for the place records in `Data.p4k` is built only if a PC test shows the Wiki API's list is missing places the map plots to, or the ids Game.log writes for points of interest (`rs_ext_pyro3_leo`).
+- **Nothing else changes.** The map's own result still decides before anything more is clicked, and a name that matches nothing, or more than four places, is never typed.
+
+**Consequences.**
+- A route to an outpost, comm array, Pyro settlement or Nyx place that UEX doesn't list is now typed and checked like any other. Finding the place takes under a millisecond once the copy is in (`tools/bench/library_times.py`).
+- The first route request after a new patch goes live downloads the list (about a second, 11 requests). Nothing about the player is sent.
+- Some map names differ from UEX's ("Area18", "Grim HEX", "Checkmate", not "Checkmate Station"). They're the game's, so the typed name matches the map's.
