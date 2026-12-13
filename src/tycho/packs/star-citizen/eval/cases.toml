@@ -3403,3 +3403,22 @@ expect = ["reply"]
 tools = ["mining_lookup"]
 no_tools = ["scan_signature"]
 tag = "scan"
+
+# A scan's number read off the screen (#691 part 2): the session adds the reading's line
+# after the player's words, and the brain uses it as if it were said.
+[[case]]
+heard = "what am I scanning\n[Tycho read the scan's number off the game window, the same on two frames: 17,700. Take it as the number the player asked about.]"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+asked_with = { scan_signature = ["700"] }
+mentions = [["Beryl"], ["five", '\b5\b'], ["17,?700", "seventeen thousand,? seven hundred"]]
+tag = "scan"
+
+[[case]]
+heard = "what's that signature\n[Tycho read the scan's number off the game window, the same on two frames: 57,600. Take it as the number the player asked about.]"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+mentions = [["Aslarite"], ["Bexalite"], ["Savrilium"]]
+tag = "scan"

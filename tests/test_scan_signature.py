@@ -205,6 +205,10 @@ def test_a_pack_may_bring_a_table(tmp_path: Path) -> None:
         (ROW.replace('source = "s"', 'source = " "'), "Beryl needs a source"),
         (ROW.replace('name = "Beryl"\n', ""), "a signature needs a name"),
         (ROW + "chance = 3\n", "a signature has no chance"),
+        ('look = "read it"\n' + ROW, "look must be a list of at most 12 phrases"),
+        ("look = [" + '"a", ' * 13 + "]\n" + ROW, "look must be a list of at most 12 phrases"),
+        ('look = ["  "]\n' + ROW, "each look phrase must be words"),
+        ("look = [3]\n" + ROW, "each look phrase must be words"),
     ],
 )
 def test_a_table_that_isn_t_right_is_refused_with_why(

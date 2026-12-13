@@ -40,6 +40,7 @@ if TYPE_CHECKING:
         Transcriber,
     )
     from tycho.runtime.callouts import Callouts
+    from tycho.runtime.look import Eyes
     from tycho.runtime.mapports import Clicker, ScreenReader
     from tycho.runtime.plotting import FailedRoute, Plotter
     from tycho.stt.parakeet import ParakeetTranscriber
@@ -136,6 +137,7 @@ def build_session(
     camera: Camera | None = None,
     reader: ScreenReader | None = None,
     clicker: Clicker | None = None,
+    scan_reader: ScreenReader | None = None,
     record: FailedRoute | None = None,
     push_to_talk: PushToTalk | None = None,
     pack: GamePack,
@@ -146,13 +148,14 @@ def build_session(
     for a pack that can look (its ``look`` phrases, #31). ``reader``, ``clicker``: the
     game window's words and clicks, for a pack that plots routes (its ``[route]``, #588);
     ``make_brain`` gets the route's look-up, if the pack gives the brain one (#647).
+    ``scan_reader``: the game window's words, for a pack whose scan table names look
+    phrases (``signatures.toml``, #691).
     ``record``: told when a route fails on the map (``TYCHO_ROUTE_RECORD``).
     ``push_to_talk``: the buttons' listener, if the caller keeps it to change them while
     Tycho runs (#646); otherwise one for ``bindings``."""
     from tycho.input import Presser
     from tycho.lexicon import Lexicon
     from tycho.runtime import Session
-    from tycho.runtime.look import Eyes
 
     if game_state is None:
         game_state = game_state_for(pack, store)
@@ -187,10 +190,24 @@ def build_session(
         address=called,
         display=display,
         safety_lists=pack.safety,
-        eyes=Eyes(pack.look, camera) if camera is not None and pack.look else None,
+        eyes=eyes_for(pack, camera, scan_reader),
         looking=current.look_at_screen is True,
         plotter=plotter,
     )
+
+
+def eyes_for(
+    pack: GamePack, camera: Camera | None, scan_reader: ScreenReader | None
+) -> Eyes | None:
+    """What the session looks with: the pack's look phrases and its camera (#31), and its
+    scan phrases with a reader, if it has both (#691). None for a pack that can't look."""
+    from tycho.runtime.look import Eyes
+
+    if camera is None or not pack.look:
+        return None
+    scans = pack.signatures.look if pack.signatures is not None and scan_reader else ()
+    reader = scan_reader if scans else None
+    return Eyes((*pack.look, *scans), camera, scans, reader)
 
 
 def plotter_for(

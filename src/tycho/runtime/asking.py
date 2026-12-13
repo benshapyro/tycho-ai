@@ -17,6 +17,7 @@ from tycho.eyes import Picture
 from tycho.keybinds import Keybinds
 from tycho.packs import Safety
 from tycho.runtime.conversation import Line
+from tycho.runtime.look import ScanRead
 from tycho.runtime.messages import Progress, Result, Status, Trace
 from tycho.runtime.ports import Brain, GameState
 from tycho.runtime.routing import Picked, from_brain
@@ -156,11 +157,15 @@ class Asker:
     """What the game's log shows now goes with each request (#656): where the player is."""
 
     async def ask(
-        self, text: str, own_keys: str = "", picture: Picture | None = None
+        self, text: str, own_keys: str = "", picture: Picture | ScanRead | None = None
     ) -> Picked | Reply | str:
         """What the brain decides, with the game window's picture for a look (#31),
-        which is dropped once the request ends."""
+        which is dropped once the request ends, or a scan's number read off it (#691):
+        then only the number goes, after the player's words."""
         assert self.brain is not None  # noqa: S101 - only routed here with a brain
+        may_look = self.may_look
+        if isinstance(picture, ScanRead):
+            text, picture, may_look = f"{text}\n{picture.line}", None, False
         self.voice.warm()
         where = await asyncio.to_thread(self._where)
         return await ask_brain(
@@ -175,7 +180,7 @@ class Asker:
             searching=self.voice.fill,
             checking=self.voice.check,
             picture=picture,
-            may_look=self.may_look,
+            may_look=may_look,
             where=where,
         )
 
