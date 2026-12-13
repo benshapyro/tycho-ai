@@ -152,7 +152,7 @@ ADR 8's game-pack layer is settled here: data only, with built-in parts named by
 
 ## Amendment, 13 December 2026: switching games by itself
 
-*Status: proposed. The maintainer agreed to the direction on 13 December 2026 (the 1.1 and 1.2 plan, "yes to all", [#481](https://github.com/benshapyro/tycho-ai/issues/481)); this text needs the maintainer's approval in its pull request.*
+*Status: accepted. The maintainer agreed to the direction on 13 December 2026 (the 1.1 and 1.2 plan, "yes to all", [#481](https://github.com/benshapyro/tycho-ai/issues/481)) and approved this text on 13 December 2026 (#764).*
 
 **Context.** A player with two games has to remember to pick the right one in Settings, and the wrong pack means wrong answers. "Switching packs" above left choosing the pack from the game in front for later, because a press must never reach the wrong game. Advisor packs have no `window`, so there was nothing to look for.
 
