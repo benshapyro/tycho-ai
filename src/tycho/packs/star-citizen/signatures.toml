@@ -12,6 +12,20 @@
 
 most = 20  # the largest cluster the sums try
 
+# What asks Tycho to read the scan's number off the game window, with looking on: only
+# these, never the pack's other look phrases (Ben, 28 November 2026). The number must
+# read the same on two frames before Tycho uses it (ADR 14's amendment of 13 December 2026).
+look = [
+  "what's that signature",
+  "what's this signature",
+  "what's the signature",
+  "what am i scanning",
+  "what's that scan",
+  "what's this scan",
+  "read the signature",
+  "read the scan",
+]
+
 [[signature]]
 name = "Salvage panels"
 base = 2000

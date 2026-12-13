@@ -7,6 +7,8 @@ patch it was checked in and where the number came from. The sums are code
 (``games/star_citizen/scan.py``): a pack never runs anything.
 
     most = 20          # the largest count the sums try
+    look = ["what am i scanning"]   # asks Tycho to read the number off the screen
+
 
     [[signature]]
     name = "Beryl"
@@ -25,6 +27,8 @@ MOST = 20
 _LIMIT = 100
 """No table may ask for a larger count than this: every count is one more sum."""
 _KEYS = frozenset({"name", "base", "kind", "patch", "source"})
+_PHRASES = 12
+"""The most look phrases a table may give."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +49,9 @@ class Signatures:
     entries: tuple[Signature, ...]
     most: int = MOST
     """The largest count the sums try."""
+    look: tuple[str, ...] = ()
+    """What asks Tycho to read a scan's number off the game window (#691): only these,
+    never the pack's other look phrases (Ben, 28 November 2026)."""
 
     @property
     def patches(self) -> tuple[str, ...]:
@@ -54,7 +61,7 @@ class Signatures:
 
 def read(table: Mapping[str, object], where: str) -> Signatures:
     """``signatures.toml`` checked; ``ValueError`` says what's wrong with it."""
-    if extra := sorted(table.keys() - {"most", "signature"}):
+    if extra := sorted(table.keys() - {"most", "look", "signature"}):
         raise ValueError(f"{where}: unknown settings: {', '.join(extra)}")
     most = table.get("most", MOST)
     if not _whole(most) or not 1 <= cast(int, most) <= _LIMIT:
@@ -79,7 +86,16 @@ def read(table: Mapping[str, object], where: str) -> Signatures:
         names.add(entry.name.lower())
         bases[entry.base] = entry.name
         entries.append(entry)
-    return Signatures(tuple(entries), cast(int, most))
+    return Signatures(tuple(entries), cast(int, most), _phrases(table.get("look", []), where))
+
+
+def _phrases(value: object, where: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or len(cast(list[object], value)) > _PHRASES:
+        raise ValueError(f"{where}: look must be a list of at most {_PHRASES} phrases")
+    phrases = cast(list[object], value)
+    if not all(isinstance(p, str) and p.strip() for p in phrases):
+        raise ValueError(f"{where}: each look phrase must be words")
+    return tuple(" ".join(cast(str, p).split()) for p in phrases)
 
 
 def _entry(row: Mapping[str, object], where: str) -> Signature:

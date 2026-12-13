@@ -362,6 +362,11 @@ def _start(
                 else None
             ),
             clicker=WindowsClicker() if pack.route else None,
+            scan_reader=(  # a scan's number, read on the PC (#691)
+                WindowsScreenReader(pack.window)
+                if pack.window and pack.signatures and pack.signatures.look
+                else None
+            ),
             record=_route_record(pack),
             push_to_talk=ptt,
             pack=pack,

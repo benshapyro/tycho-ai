@@ -193,3 +193,22 @@ The local check (above) may also find where to click: the search box, and the fi
 - **Off for players.** No setting in the window or settings.toml turns it on, and setup never asks about it. It's for the maintainer's PC checks. As with the Tile's record, a player is never asked to turn it on without being told what it keeps.
 
 All other terms of the local check stand: during the flow, frames are read and dropped, and only the outcome is logged.
+
+## Amendment, 13 December 2026: reading a scan's number
+
+*Status: proposed. The maintainer agreed to the direction on 13 December 2026 ("Tycho may say a number it read off the screen", read twice, [#691](https://github.com/benshapyro/tycho-ai/issues/691)); this text waits for his approval in its PR.*
+
+**Context.** A mining scan shows one number for a cluster of rocks (10,620 is three Beryl rocks). Tycho works out what it means from the pack's table, by exact sums. A player in the pilot's seat would rather ask "what am I scanning?" than read the number aloud. Sending the picture to the brain would work, but a model reading one digit wrong names another ore (most totals are one digit away from a total that means something else), and a picture leaves the PC when a number would do. The local check (above) reads words on the PC, but may never say what it read or give it to the brain.
+
+**Decision.** For a scan, Tycho reads the number on the PC and only the number goes to the brain:
+
+- **Only when asked, only with looking on.** Only the pack's scan phrases ask (`look` in `signatures.toml`: "what am I scanning", "what's that signature"), never its other look phrases, and only with `look_at_screen` on, as for a look. Off, Tycho says so and reads nothing.
+- **Read on the PC, twice.** Windows' text recognition reads two fresh frames of the game window, as the local check does. The frames never leave the child process and are never kept. The number counts only if both frames show the same one, written the way the game writes a scan's number, near the middle of the window. Otherwise Tycho says it couldn't read it clearly and asks the player to say it, and nothing is sent.
+- **Only the number is sent.** The brain gets the number, after the player's words, and no picture. It goes to the brain's provider, as the question does. The log records only whether the number was read, never the number or the frames' text.
+- **Heard every time.** The camera sound plays when the frames are read.
+- **It only answers.** As with a look, nothing is pressed in a request with a reading.
+
+All other terms of the look and the local check stand. Words read off the screen for any other purpose are still never said or given to the brain.
+
+**Consequences.** `PRIVACY.md` gains a row for the number. A reader boundary already exists (`runtime.mapports.ScreenReader`, with fakes). The scan look needs a PC check at two screen sizes before it ships in a release (#691).
+

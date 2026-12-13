@@ -8,7 +8,9 @@ flow's clicks (ADR 3's amendments for #588), but never start one.
 
 What the game shows is untrusted (a marker can carry another player's name), so a
 reading is only ever compared with text Tycho already chose: it's never said, logged in
-full, or given to the brain.
+full, or given to the brain. The one exception is a scan's number, read the same on two
+frames, which goes to the brain alone when the player asks (``runtime.look``, #691, ADR
+14's amendment of 13 December 2026).
 """
 
 import json
