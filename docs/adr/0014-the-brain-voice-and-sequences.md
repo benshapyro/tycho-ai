@@ -214,7 +214,7 @@ All other terms of the look and the local check stand. Words read off the screen
 
 ## Amendment, 13 December 2026: learning the player's words
 
-*Status: proposed. It needs the maintainer's yes before it merges ([#51](https://github.com/benshapyro/tycho-ai/issues/51), the first part: phrases).*
+*Status: accepted. The maintainer approved this text on 13 December 2026 ("Approve as written", #770; [#51](https://github.com/benshapyro/tycho-ai/issues/51), the first part: phrases).*
 
 **Context.** Words the built-in phrases don't know go to the brain. That is right the first time and slow every time after: in the maintainer's play sessions of 26 and 27 November, a press by way of the brain took 2.8 seconds at the median and a fast-path press a quarter of a second. Players keep their own wordings ("miny mode"), and the speech model keeps mishearing the same words the same way ("binding mode" for mining mode), so the same wait or the same miss comes back. Players can already add a phrase by hand or in the window (Sequences, above, left "editing them by voice" for later). #51 asks Tycho to offer the phrase itself. That is Tycho proposing a change to what gets pressed at once, and a new file on the PC, so it belongs here.
 
