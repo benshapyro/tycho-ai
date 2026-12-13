@@ -286,11 +286,15 @@ def _also_live(workshop: Workshop, name: str, apply: Callable[[object], None]) -
     workshop.live[name] = both
 
 
-def _mining(_: Workshop) -> Built:
+def _mining(workshop: Workshop) -> Built:
     from tycho.games.star_citizen.mining import MiningLookup
+    from tycho.games.star_citizen.scan import ScanSignature
     from tycho.games.star_citizen.wiki import WikiApi
 
-    return Built((MiningLookup(WikiApi()),))
+    where = MiningLookup(WikiApi())
+    table = workshop.pack.signatures
+    # What a scan's number means (#691), only for a pack that brings the table.
+    return Built((where, ScanSignature(table)) if table else (where,))
 
 
 def _trade(_: Workshop) -> Built:

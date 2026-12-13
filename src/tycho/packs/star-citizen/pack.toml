@@ -35,6 +35,7 @@ lookups = [
     "Ships, from the current patch's game files and the Star Citizen Wiki",
     "Trade prices and routes, where to refine an ore and where to buy a ship, live from UEX",
     "Where to mine a resource, weapons, armor, components, crafting and which missions give blueprints, from the Star Citizen Wiki",
+    "What the number on a mining scan means (which ore, how many rocks), from Tycho's own table",
     "Your own fleet, kept on your PC",
     "News, upcoming patches, and where things are, from RSI's sites and the web",
 ]

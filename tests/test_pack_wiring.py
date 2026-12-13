@@ -162,6 +162,7 @@ def test_star_citizen_s_look_ups_keep_their_order() -> None:
         "blueprint_lookup",  # with items (#596)
         "owned_blueprints",  # and the ones the player owns (#598)
         "mining_lookup",
+        "scan_signature",  # with mining, from the pack's table (#691)
         "commodity_prices",
         "trade_routes",
         "refining",

@@ -118,7 +118,7 @@ Checked 1 November 2026 (details in the research note):
 
 ## Amendment, 13 December 2026: the local game library, answered from first
 
-*Status: proposed. The maintainer set the direction on 28 November 2026 ("a local database Tycho controls is the main source, the websites the backup and refresh, proven by benchmarks first", [#740](https://github.com/benshapyro/tycho-ai/issues/740)) and approved the 1.1 plan that builds it on 13 December 2026. This text waits for the maintainer's approval in its pull request.*
+*Status: accepted. The maintainer set the direction on 28 November 2026 ("a local database Tycho controls is the main source, the websites the backup and refresh, proven by benchmarks first", [#740](https://github.com/benshapyro/tycho-ai/issues/740)) and approved the 1.1 plan that builds it on 13 December 2026. The maintainer approved this text on 13 December 2026 ("ADRs ok", #753).*
 
 **Context.** The ship data is already a local copy per patch. Everything else is asked online when the player asks: 0.35 to 1.34 s a question in `tools/bench/lookup_times.py` (13 December 2026), and nothing at all when a site is down. A local copy answers in milliseconds and works offline.
 

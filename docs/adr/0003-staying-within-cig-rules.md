@@ -173,7 +173,7 @@ Some "power user" automation requests will be declined by design.
 
 ## Amendment, 13 December 2026: place names from the game's own map list
 
-*Status: proposed. The maintainer chose the Star Citizen Wiki API's copy of the game's map list first, with a reader for the game's own files only if a PC test shows it's needed, on 13 December 2026 (decision 1 of the 1.1 plan, "yes to all"). This text waits for the maintainer's approval in its pull request.*
+*Status: accepted. The maintainer chose the Star Citizen Wiki API's copy of the game's map list first, with a reader for the game's own files only if a PC test shows it's needed, on 13 December 2026 (decision 1 of the 1.1 plan, "yes to all"). The maintainer approved this text on 13 December 2026 ("ADRs ok", #753).*
 
 **Context.** The 25 November amendment took place names from UEX's terminal list "until Tycho reads the game's own". The Star Citizen Wiki API publishes the game's own location records for the current patch (`/api/locations`, 2,034 records on 4.10.3). The game marks each one a valid quantum travel destination or not, and hidden on the star map or not. That gives 579 names the map plots to, where UEX's list has 184. It also gives each planet's and moon's own id as Game.log writes it: `pyro3` is Bloom, `stanton1` is Hurston.
 
