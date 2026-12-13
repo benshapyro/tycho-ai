@@ -5,7 +5,7 @@ front."""
 import contextlib
 import hashlib
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -50,7 +50,7 @@ def serving(*bodies: bytes, chunk: int = 4096) -> tuple[updater.Fetch, list[str]
     asked: list[str] = []
 
     @contextlib.contextmanager
-    def get(url: str) -> Iterator[Iterator[bytes]]:
+    def get(url: str) -> Generator[Iterator[bytes]]:
         body = bodies[min(len(asked), len(bodies) - 1)]
         asked.append(url)
         yield iter([body[i : i + chunk] for i in range(0, len(body), chunk)])
