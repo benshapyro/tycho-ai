@@ -732,6 +732,64 @@ def test_a_newer_version_makes_get_the_button_to_press(
     setup.close()
 
 
+def test_download_and_install_follows_waits_cancels_and_installs(
+    browser: Browser, path: Path, vault: dict[str, str]
+) -> None:
+    """#752: the Updates tab's polling, Install now and Cancel, over the real bridge."""
+    import contextlib
+    import hashlib
+    from collections.abc import Generator
+
+    from tycho import updater
+
+    body = b"MZ" + b"installer " * 500
+    name = "TychoSetup-99.0.0.exe"
+    url = f"https://github.com/benshapyro/tycho-ai/releases/download/v99.0.0/{name}"
+    installer = updates.Installer(name, url, len(body), hashlib.sha256(body).hexdigest())
+    release = updates.Release("99.0.0", url.replace("download", "tag").rsplit("/", 1)[0], installer)
+
+    @contextlib.contextmanager
+    def fetch(_url: str) -> Generator[Iterator[bytes]]:
+        yield iter([body])
+
+    settings.save(
+        Settings(
+            push_to_talk="mouse:0x06", crash_reports=False, look_at_screen=False, keep_history=False
+        ),
+        path,
+    )
+    setup = Setup(browser, path, first_run=False, can_quit=True)
+    in_front = [True]
+    after = updater.AfterExit()
+    bridge = setup.bridge
+    bridge._latest_release = lambda: release  # pyright: ignore[reportPrivateUsage]
+    bridge._fetch = fetch  # pyright: ignore[reportPrivateUsage]
+    bridge._after_exit = after  # pyright: ignore[reportPrivateUsage]
+    bridge._updates_folder = path.parent / "updates"  # pyright: ignore[reportPrivateUsage]
+    bridge._game_in_front = lambda: in_front[0]  # pyright: ignore[reportPrivateUsage]
+    page = setup.page
+    page.get_by_role("button", name="Settings", exact=True).click()
+    page.get_by_role("tab", name="Updates").click()
+    page.locator("#checkUpdates").click()
+    install = page.locator("#installUpdate")
+    expect(install).to_have_text("Download and install Tycho 99.0.0")
+    install.click()
+    expect(page.locator("#installMsg")).to_contain_text("waits while the game is in front")
+    expect(install).to_have_text("Install now")
+    page.locator("#cancelUpdate").click()
+    expect(install).to_have_text("Download and install Tycho 99.0.0")
+    expect(page.locator("#cancelUpdate")).to_be_hidden()
+    install.click()
+    expect(install).to_have_text("Install now")
+    in_front[0] = False
+    install.click()
+    expect(page.locator("#installMsg")).to_contain_text("Tycho is closing")
+    expect(install).to_be_disabled()
+    assert setup.quits == [True]
+    assert after.waiting
+    setup.close()
+
+
 def test_the_places_are_down_the_side_and_home_shows_one_thing_to_fix(
     browser: Browser, path: Path, vault: dict[str, str]
 ) -> None:

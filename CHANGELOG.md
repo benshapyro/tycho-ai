@@ -17,6 +17,9 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 - Ask what a ship comes fitted with ("what's the Galaxy's loadout?") and Tycho lists its stock guns, missiles, shields, power plants, coolers, quantum drive and mining lasers by size, and can show them on the Tile's loadout card. ([#617](https://github.com/benshapyro/tycho-ai/issues/617))
 - Updating takes one click: when a newer Tycho is out, Settings, Updates has **Download and install**. Tycho downloads the installer from its GitHub release, checks it's exactly the file listed there, then closes and opens the installer, which keeps your settings and keys. It only happens when you press it, it waits while the game is in front, and **See what's new** still opens the release page. To get this version itself, install it from the release page as before: the button is there for the versions after it. ([#299](https://github.com/benshapyro/tycho-ai/issues/299))
 
+### Fixed
+- Words about missiles ("launch missiles", "missiles away") can never engage the quantum drive. When Claude picks the quantum drive for words that don't name it, Tycho asks what you meant instead of asking you to confirm the jump. "Engage quantum", "jump" and "punch it" work as before. ([#756](https://github.com/benshapyro/tycho-ai/issues/756))
+
 ## [1.0.0] - 2026-12-09
 
 ### Fixed

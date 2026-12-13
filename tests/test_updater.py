@@ -4,6 +4,7 @@ front."""
 
 import contextlib
 import hashlib
+import threading
 import time
 from collections.abc import Generator, Iterator
 from pathlib import Path
@@ -290,3 +291,157 @@ def test_a_waiting_install_can_be_cancelled(tmp_path: Path) -> None:
     window.in_front = False
     assert window.bridge.update_progress()["state"] == ""
     assert window.quits == []
+
+
+# --- review of #750 (#752) ---------------------------------------------------------------
+
+
+def test_an_unexpected_error_in_the_download_says_so_instead_of_hanging(tmp_path: Path) -> None:
+    window = Window(tmp_path)
+
+    @contextlib.contextmanager
+    def broken(_url: str) -> Generator[Iterator[bytes]]:
+        raise RuntimeError("something odd")
+        yield iter([])  # pyright: ignore[reportUnreachable]
+
+    window.bridge._fetch = broken  # pyright: ignore[reportPrivateUsage]
+    window.bridge.check_updates()
+    window.bridge.install_update()
+    progress = window.settle()
+    assert progress["state"] == "error"
+    assert "Try again" in str(progress["problem"])
+    assert window.quits == []
+
+
+def test_cancel_pressed_with_the_last_piece_doesn_t_quit_or_install(tmp_path: Path) -> None:
+    window = Window(tmp_path)
+
+    @contextlib.contextmanager
+    def get(_url: str) -> Generator[Iterator[bytes]]:
+        def pieces() -> Iterator[bytes]:
+            yield PAYLOAD
+            window.bridge.cancel_update()  # pressed as the last piece came in
+
+        yield pieces()
+
+    window.bridge._fetch = get  # pyright: ignore[reportPrivateUsage]
+    window.bridge.check_updates()
+    window.bridge.install_update()
+    assert window.settle()["state"] == ""
+    assert window.quits == []
+    assert not window.after.waiting
+
+
+def test_a_new_game_picked_mid_download_leaves_nothing_to_install_later(tmp_path: Path) -> None:
+    from tycho.desktop.window import AppWindow
+
+    window = Window(tmp_path)
+    started, go_on = threading.Event(), threading.Event()
+
+    @contextlib.contextmanager
+    def get(_url: str) -> Generator[Iterator[bytes]]:
+        def pieces() -> Iterator[bytes]:
+            started.set()
+            go_on.wait(5)
+            yield PAYLOAD
+
+        yield pieces()
+
+    window.bridge._fetch = get  # pyright: ignore[reportPrivateUsage]
+    window.bridge.check_updates()
+    window.bridge.install_update()
+    assert started.wait(5)
+    AppWindow(window.bridge).session_over()  # the restart's new window takes over (#295)
+    go_on.set()
+    assert window.settle()["state"] == ""
+    assert window.quits == []
+    assert not window.after.waiting
+
+
+def test_a_restart_forgets_an_update_waiting_for_the_game(tmp_path: Path) -> None:
+    from tycho.desktop.window import AppWindow
+
+    window = Window(tmp_path, game_in_front=True)
+    window.bridge.check_updates()
+    window.bridge.install_update()
+    assert window.settle()["state"] == "ready"
+    AppWindow(window.bridge).session_over()
+    window.in_front = False
+    assert window.bridge.update_progress()["state"] == ""
+    assert window.quits == []
+    assert not window.after.waiting
+
+
+def test_when_tycho_can_t_tell_what_s_in_front_it_waits_and_says_so(tmp_path: Path) -> None:
+    window = Window(tmp_path)
+    in_front: list[bool | None] = [None]
+    window.bridge._game_in_front = lambda: in_front[0]  # pyright: ignore[reportPrivateUsage]
+    window.bridge.check_updates()
+    window.bridge.install_update()
+    progress = window.settle()
+    assert progress["state"] == "ready"
+    assert progress["unsure"] is True
+    assert window.quits == []
+    in_front[0] = False
+    assert window.bridge.install_update()["state"] == "installing"
+    assert "unsure" not in window.bridge.update_progress()
+
+
+@pytest.mark.parametrize(
+    ("front", "expected"), [("", None), ("StarCitizen.exe", True), ("explorer.exe", False)]
+)
+def test_no_program_found_in_front_counts_as_unsure(
+    monkeypatch: pytest.MonkeyPatch, front: str, expected: bool | None
+) -> None:
+    import tycho.input.windows
+    from tycho.desktop import shell
+    from tycho.settings import Settings
+
+    monkeypatch.setattr(shell.settings, "load", lambda: Settings())
+    monkeypatch.setattr(tycho.input.windows, "foreground_executable", lambda: front)
+    assert shell.game_in_front() is expected
+
+
+def test_unreadable_settings_count_as_unsure(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tycho.desktop import shell
+    from tycho.settings import SettingsError
+
+    def broken() -> object:
+        raise SettingsError("line 3 isn't TOML")
+
+    monkeypatch.setattr(shell.settings, "load", broken)
+    assert shell.game_in_front() is None
+
+
+def test_the_installer_runs_only_after_the_single_instance_lock_is_let_go(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import tycho.runtime
+    from tycho import logs
+    from tycho.settings import Settings
+    from tycho.start import run as start_run
+
+    order: list[str] = []
+
+    class Lock:
+        def __enter__(self) -> None:
+            order.append("locked")
+
+        def __exit__(self, *_exc: object) -> None:
+            order.append("let go")
+
+    monkeypatch.setattr(logs, "setup", lambda verbose=False: tmp_path / "tycho.jsonl")
+    monkeypatch.setattr(tycho.runtime, "SingleInstance", Lock)
+
+    def ran(*_args: object, **_kwargs: object) -> int:
+        order.append("ran")
+        return 0
+
+    def no_reports(_current: object) -> None:
+        pass
+
+    monkeypatch.setattr(start_run, "_crash_reports", no_reports)
+    monkeypatch.setattr(start_run, "_run", ran)
+    monkeypatch.setattr(updater.after_exit, "run", lambda: order.append("installer") or False)
+    assert start_run.run_command(Settings(), window=False) == 0
+    assert order == ["locked", "ran", "let go", "installer"]

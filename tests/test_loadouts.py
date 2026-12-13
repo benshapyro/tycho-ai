@@ -75,13 +75,21 @@ GLADIUS = {
 
 
 def test_a_loadout_is_each_kind_of_part_biggest_first() -> None:
+    # The size in its own field, never in the item's words too: the loadout card has
+    # a column for it, and the rows read "... S3 | S3" (#754).
     assert loadout(GLADIUS) == {
-        "guns": ["2x S3 CF-337 Panther Repeater", "S3 Mantis GT-220 Gatling"],
-        "missiles": ["S3 Arrester III Missile", "2x S2 Ignite II Missile"],
-        "shields": ["2x S1 AllStop (Military C)"],
-        "power_plants": ["S1 Regulus (Military C)"],
-        "coolers": ["2x S1 Bracer (Military C)"],
-        "quantum_drive": ["S1 Beacon (Military C)"],
+        "guns": [
+            {"item": "CF-337 Panther Repeater", "count": 2, "size": "S3"},
+            {"item": "Mantis GT-220 Gatling", "size": "S3"},
+        ],
+        "missiles": [
+            {"item": "Arrester III Missile", "size": "S3"},
+            {"item": "Ignite II Missile", "count": 2, "size": "S2"},
+        ],
+        "shields": [{"item": "AllStop (Military C)", "count": 2, "size": "S1"}],
+        "power_plants": [{"item": "Regulus (Military C)", "size": "S1"}],
+        "coolers": [{"item": "Bracer (Military C)", "count": 2, "size": "S1"}],
+        "quantum_drive": [{"item": "Beacon (Military C)", "size": "S1"}],
     }
 
 
@@ -130,7 +138,11 @@ def _wiki() -> FakeWiki:
 
 def test_asked_for_a_loadout_the_look_up_adds_the_stock_one() -> None:
     (gladius,) = _run(_wiki(), {"names": ["Gladius"], "loadout": True})
-    assert gladius["stock_loadout"]["guns"][0] == "2x S3 CF-337 Panther Repeater"
+    assert gladius["stock_loadout"]["guns"][0] == {
+        "item": "CF-337 Panther Repeater",
+        "count": 2,
+        "size": "S3",
+    }
 
 
 def test_without_loadout_the_api_isnt_asked() -> None:
@@ -156,4 +168,24 @@ def test_a_slow_or_missing_loadout_says_so_and_never_guesses(monkeypatch: Any) -
 
 
 def test_a_loadout_fits_in_the_look_up_s_time() -> None:
-    assert ship_lookup.LOADOUT_SECONDS < ship_lookup.SECONDS
+    assert ship_lookup.LOADOUT_SECONDS < ship_lookup.SECONDS - ship_lookup.SPARE_SECONDS
+    assert ship_lookup.SEARCH_SECONDS < ship_lookup.SECONDS - ship_lookup.SPARE_SECONDS
+
+
+def test_a_slow_search_and_a_slow_loadout_still_answer_in_time(monkeypatch: Any) -> None:
+    """#754: a renamed ship's search and a slow loadout once added up to the whole
+    look-up's time, so the player could lose the ship's facts as well."""
+    import time
+
+    monkeypatch.setattr(ship_lookup, "SECONDS", 0.4)
+    monkeypatch.setattr(ship_lookup, "SPARE_SECONDS", 0.1)
+    monkeypatch.setattr(ship_lookup, "SEARCH_SECONDS", 0.2)
+    monkeypatch.setattr(ship_lookup, "LOADOUT_SECONDS", 0.25)
+    wiki = _wiki()
+    wiki.delay = 1.0
+    wiki.search.delay = 1.0
+    started = time.monotonic()
+    gladius, _missed = _run(wiki, {"names": ["Gladius", "Zorblax"], "loadout": True})
+    assert time.monotonic() - started < 0.4
+    assert gladius["name"] == "Aegis Gladius"  # the ship's facts are still there
+    assert gladius["stock_loadout"] == ship_lookup.NO_LOADOUT_SLOW

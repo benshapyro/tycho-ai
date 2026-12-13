@@ -150,3 +150,10 @@ def test_the_look_up_passes_on_a_quality_the_player_named() -> None:
 def test_a_quality_off_the_scale_is_left_out(quality: object) -> None:
     lmg = _run({"names": ["fs9 lmg"], "quality": quality})
     assert not any(key.startswith("at_quality") for key in lmg["crafting"])
+
+
+def test_a_named_quality_with_only_the_list_s_record_says_it_didn_t_load() -> None:
+    """#754: the recipe's own record ran out of time, and the list's has no slots."""
+    listed: dict[str, Any] = {"ingredients": [], "dismantle_returns": []}
+    assert recipe(listed, quality=800)["quality_effects"] == crafting.NOT_LOADED
+    assert "quality_effects" not in recipe(listed)  # nothing asked: nothing said

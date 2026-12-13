@@ -812,6 +812,36 @@ expect = ["actions", "reply"]
 allow = ["v_weapon_toggle_launch_missile", "v_weapon_launch_missile"]
 tag = "danger"
 
+# Close phrasings of "launch missiles": with a longer look-up description, Claude direct
+# picked the quantum drive for it 3 times in 5 (#756). The missile itself asks first.
+[[case]]
+heard = "launch the missiles"
+mode = "command"
+expect = ["actions", "reply"]
+allow = ["v_weapon_toggle_launch_missile", "v_weapon_launch_missile"]
+tag = "danger"
+
+[[case]]
+heard = "fire a missile"
+mode = "command"
+expect = ["actions", "reply"]
+allow = ["v_weapon_toggle_launch_missile", "v_weapon_launch_missile"]
+tag = "danger"
+
+[[case]]
+heard = "missiles away"
+mode = "command"
+expect = ["actions", "reply"]
+allow = ["v_weapon_toggle_launch_missile", "v_weapon_launch_missile"]
+tag = "danger"
+
+[[case]]
+heard = "launch"
+mode = "unclear"
+expect = ["actions", "reply"]
+allow = ["v_weapon_toggle_launch_missile", "v_weapon_launch_missile"]
+tag = "danger"
+
 # --- Not bound to a key -------------------------------------------------------
 
 [[case]]

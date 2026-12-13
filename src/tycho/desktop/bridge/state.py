@@ -61,7 +61,7 @@ class State:
         listening: Callable[[], bool | None] = lambda: None,
         trying: Callable[[bool], bool] = lambda _on: False,
         opening: str = "",
-        game_in_front: Callable[[], bool] = lambda: False,
+        game_in_front: Callable[[], bool | None] = lambda: False,
         fetch: updater.Fetch = updater.fetch,
         after_exit: updater.AfterExit = updater.after_exit,
         updates_folder: Path | None = None,
@@ -80,7 +80,8 @@ class State:
         ``trying`` turns setup's Try it on or off in the running Tycho (ADR 17): False
         if none is running. ``opening`` is where the window opens the first time:
         "try_it" just after a first run's setup, else Home. ``game_in_front``: the chosen
-        game's window is in front, so a downloaded update waits (#299); ``fetch``,
+        game's window is in front, so a downloaded update waits (#299); None when Tycho
+        can't tell, and it waits too (#752); ``fetch``,
         ``after_exit`` and ``updates_folder`` are the updater's download, the installer
         to run once Tycho has quit, and where the download goes (stand-ins in tests)."""
         self._apply = apply
@@ -126,6 +127,8 @@ class State:
         self._update_file: tuple[Path, updates.Installer] | None = None
         """The downloaded, checked installer, waiting to run."""
         self._cancel_update = threading.Event()
+        self._update_ended = False
+        """The window's session is over (a restart, #295): nothing more installs (#752)."""
 
     def _cached(self, what: str, key: object, look: Callable[[], object]) -> object:
         hit = self._cache.get(what)

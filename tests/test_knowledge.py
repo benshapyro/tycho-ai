@@ -266,6 +266,20 @@ def test_a_new_patch_downloads_again_and_drops_the_old_copy(tmp_path: Path) -> N
     assert [p.name for p in tmp_path.iterdir()] == ["ships-4.10.3-LIVE.2.sqlite"]
 
 
+@pytest.mark.parametrize("left", [0, 2])
+def test_a_new_patch_with_no_or_far_fewer_ships_keeps_the_old_copy(
+    tmp_path: Path, left: int
+) -> None:
+    """#759: a renamed field or a patch served early isn't the patch's ships."""
+    wiki = FakeWiki(FLEET)
+    asyncio.run(ensure(wiki, tmp_path, _today))
+    wiki.version, wiki.vehicles = "4.10.3-LIVE.2", FLEET[:left]
+    library = asyncio.run(ensure(wiki, tmp_path, _today))
+    assert library.stale
+    assert len(library) == len(FLEET)
+    assert [p.name for p in tmp_path.iterdir()] == ["ships-4.10.2-LIVE.1.sqlite"]
+
+
 def test_offline_uses_the_newest_copy_marked_stale(tmp_path: Path) -> None:
     wiki = FakeWiki(FLEET)
     asyncio.run(ensure(wiki, tmp_path, _today))

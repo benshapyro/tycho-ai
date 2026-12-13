@@ -50,6 +50,7 @@ from tycho.brain.lookups import (
     failure,
     hands_over,
     looked_up,
+    recorded,
     run_lookup,
 )
 from tycho.brain.refusals import unbound
@@ -229,7 +230,7 @@ class Round:
                 turn.recalled = True
                 turn.looked_up.append(RECALLED)  # its words stay out of the follow-ups
             web = bool(getattr(chosen, "from_the_web", False))
-            if web or not getattr(chosen, "instant", False):  # not a fleet or settings note
+            if web or recorded(chosen):  # not a fleet or settings note (#758)
                 turn.looked_up.append(looked_up(name, arguments, web=web))
             seconds = float(getattr(chosen, "seconds", LOOKUP_SECONDS))
             lookup = run_lookup(chosen, arguments, seconds)

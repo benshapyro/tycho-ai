@@ -135,7 +135,10 @@ def serve_with_tray(
         if requests is not None:
             requests.target = lambda: None
         tray.close()
-    return "restart" if host.restarting else "stopped"
+    if host.restarting:
+        window.session_over()  # an update this window started can't install later (#752)
+        return "restart"
+    return "stopped"
 
 
 def _try_it(session: Session, on: bool) -> bool:
@@ -156,20 +159,29 @@ def _privacy_unasked() -> bool:
         return False
 
 
-def game_in_front() -> bool:
+def game_in_front() -> bool | None:
     """Whether the chosen game's window is in front: a downloaded update waits (#299).
-    True when Tycho can't tell, so it never installs over the game by mistake."""
+    None when Tycho can't tell (no settings, or no program found in front), and it waits
+    then too, so it never installs over the game by mistake (#752)."""
     from tycho.input.windows import foreground_executable
     from tycho.packs import built_in
 
     try:
-        window = built_in(settings.load().game).window
+        game = settings.load().game
+    except Exception:
+        log.exception("Couldn't read the settings to tell which game to look for")
+        return None
+    try:
+        window = built_in(game).window
         if window is None:
             return False  # a game Tycho never presses in: nothing to wait for
-        return foreground_executable().lower() == window.lower()
+        front = foreground_executable()
     except Exception:
         log.exception("Couldn't tell which window is in front")
-        return True
+        return None
+    if not front:
+        return None
+    return front.lower() == window.lower()
 
 
 def app_window(

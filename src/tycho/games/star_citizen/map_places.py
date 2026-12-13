@@ -3,8 +3,9 @@
 records for the current patch, kept in the local library (``library.py``).
 
 Only places the map plots to: the game marks them a valid quantum travel destination,
-not hidden on the star map. On 4.10.3 that's 592 names, where UEX's terminal list has
-184: every outpost, comm array, Pyro's settlements and stations, Nyx's places.
+not hidden on the star map, with unfinished names left out. On 4.10.3 that's 579 names,
+where UEX's terminal list has 184: every outpost, comm array, Pyro's settlements and
+stations, Nyx's places.
 
 The name is still only what Tycho types into the map's search: the map's own result must
 show it before anything more is clicked (``runtime/route.py``). UEX's list (``places.py``)
@@ -162,14 +163,20 @@ class LibraryPlaces:
         loop = asyncio.get_running_loop()
         if self._task is None or self._task.get_loop() is not loop:
             self._task = loop.create_task(shelf(PLACES, self._source, self._folder))
-        try:
-            self._use(await asyncio.wait_for(asyncio.shield(self._task), self._wait))
-        except TimeoutError:
+            self._task.add_done_callback(_retrieved)
+        task = self._task
+        # ``wait``, not ``wait_for(shield(...))``: a shielded download that failed after
+        # its wait ran out was logged as never retrieved (#760).
+        done, _ = await asyncio.wait({task}, timeout=self._wait)
+        if not done:
             if self._shelf is None and (
                 old := await asyncio.to_thread(newest, PLACES, self._folder)
             ):
                 self._use(old)
             log.info("Places: still downloading the game's list; using %s", self._using())
+            return self._shelf
+        try:
+            self._use(task.result())
         except LibraryError as e:
             self._task = None  # the next request tries again
             log.warning("Places: %s; using %s", e, self._using())
@@ -194,3 +201,10 @@ class LibraryPlaces:
         self._tags = {}
         for entry in bodies:
             self._tags.setdefault(str(entry.facts["tag"]), entry.name)
+
+
+def _retrieved(task: asyncio.Task[Shelf]) -> None:
+    """Reads a failed download's error, so one no request waited for isn't logged as
+    "Task exception was never retrieved" (#760); the next request says what failed."""
+    if not task.cancelled() and (error := task.exception()) is not None:
+        log.debug("Places: the download failed: %s", error)
