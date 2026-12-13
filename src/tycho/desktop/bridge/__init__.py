@@ -13,8 +13,10 @@ player's own hands, not a sentence that might have been misheard.
 Keys never come back out: the page sends one once, and learns only whether one is
 stored and its last four characters.
 
-Updates are checked, never installed: the page learns whether a newer Tycho is out, and
-can ask for its release page to open in the browser. The page never names a web address.
+Updates are installed only when the player presses Download and install (#299): the
+page learns whether a newer Tycho is out, can ask for its release page to open in the
+browser, or for the release's own installer to be downloaded, checked against its
+SHA-256 and run once Tycho quits. The page never names a web address or a file.
 """
 
 from tycho.desktop.bridge.history_page import HistoryPage

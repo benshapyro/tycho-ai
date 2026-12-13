@@ -644,13 +644,15 @@
     bindMic();
   }
 
-  /* ---------- updates: checked, never installed (#9) ---------- */
+  /* ---------- updates: checked, and installed only when pressed (#299) ---------- */
   function updatesView() {
     const auto = data.groups.flatMap((g) => g.rows).find((r) => r.name === "check_for_updates");
+    const newer = lastUpdate.state === "newer";
     return `<div class="card frame"><h3>You have Tycho <span class="num">${esc($("#ver").textContent)}</span></h3>
-        <div class="keyrow"><button class="btn ${lastUpdate.state === "newer" ? "" : "primary "}frame" type="button" id="checkUpdates">Check for updates</button><span id="updateMsg"></span></div>
-        <div class="keyrow" id="getRow" ${lastUpdate.state === "newer" ? "" : "hidden"}><button class="btn primary frame" type="button" id="getUpdate">${lastUpdate.state === "newer" ? `Get Tycho ${esc(lastUpdate.latest)}` : ""}</button><span class="err" id="getErr"></span></div>
-        <p class="note">Tycho never updates itself. The release page has the installer: quit Tycho (below, or from its icon by the clock), run it, and it installs over this version. Your settings and keys stay.</p>
+        <div class="keyrow"><button class="btn ${newer ? "" : "primary "}frame" type="button" id="checkUpdates">Check for updates</button><span id="updateMsg"></span></div>
+        <div class="keyrow" id="installRow" ${newer && lastUpdate.can_install ? "" : "hidden"}><button class="btn primary frame" type="button" id="installUpdate">${newer ? `Download and install Tycho ${esc(lastUpdate.latest)}` : ""}</button><button class="btn frame" type="button" id="cancelUpdate" hidden>Cancel</button><span id="installMsg"></span></div>
+        <div class="keyrow" id="getRow" ${newer ? "" : "hidden"}><button class="btn ${newer && !lastUpdate.can_install ? "primary " : ""}frame" type="button" id="getUpdate">${newer ? (lastUpdate.can_install ? "See what's new" : `Get Tycho ${esc(lastUpdate.latest)}`) : ""}</button><span class="err" id="getErr"></span></div>
+        <p class="note">Download and install gets the installer from Tycho's release on GitHub and checks it's exactly the file listed there. Then Tycho closes and the installer opens: it installs over this version, and your settings and keys stay. It never happens on its own, and waits while the game is in front.</p>
         <p class="note">${auto && auto.value ? "Tycho also checks each time its window opens, and says so at the side." : "Automatic checks are off (Privacy tab), so Tycho only checks when you press the button."}</p></div>
       ${canQuit ? `<div class="card frame"><h3>Quit Tycho</h3>
         <div class="keyrow"><button class="btn frame" type="button" id="quitTycho">Quit Tycho</button><span class="err" id="quitErr"></span></div>
@@ -662,6 +664,33 @@
     if (u.state === "none") return ["No release published yet.", "note"];
     return [u.problem || "Couldn't check.", "err"];
   }
+  const megabytes = (n) => Math.round((n || 0) / 1048576);
+  // Download and install's progress, as the bridge says it (#299).
+  function installWords(p) {
+    if (p.state === "downloading") return [`Downloading… ${megabytes(p.done)} of ${megabytes(p.total)} MB`, "note"];
+    if (p.state === "ready") return ["Downloaded and checked. It waits while the game is in front: press Install now.", "ok-line"];
+    if (p.state === "installing") return ["Checked. Tycho is closing, and the installer opens in a moment.", "ok-line"];
+    if (p.state === "error") return [p.problem || "Couldn't download it. Try again.", "err"];
+    return ["", "note"];
+  }
+  let updateTimer = 0;
+  function showInstall(p) {
+    const b = $("#installUpdate"), msg = $("#installMsg"), cancel = $("#cancelUpdate");
+    if (!b) { clearInterval(updateTimer); updateTimer = 0; return; }  // the tab was left
+    [msg.textContent, msg.className] = installWords(p);
+    b.disabled = p.state === "downloading" || p.state === "installing";
+    if (p.state === "ready") b.textContent = "Install now";
+    else if (p.state === "error" || p.state === "") b.textContent = `Download and install Tycho ${lastUpdate.latest || ""}`.trim();
+    cancel.hidden = !(p.state === "downloading" || p.state === "ready");
+    if (p.state !== "downloading" && updateTimer) { clearInterval(updateTimer); updateTimer = 0; }
+  }
+  function followInstall() {
+    if (updateTimer) return;
+    updateTimer = setInterval(async () => {
+      try { showInstall(await api.update_progress()); }
+      catch (e) { showInstall({ state: "error", problem: "Lost track of the download. Try again." }); }
+    }, 500);
+  }
   function bindUpdates() {
     $("#quitTycho")?.addEventListener("click", () => quit($("#quitTycho"), (t) => { $("#quitErr").textContent = t; }));
     $("#checkUpdates")?.addEventListener("click", async () => {
@@ -670,15 +699,33 @@
       try {
         const u = await api.check_updates(true);
         [msg.textContent, msg.className] = updateWords(u);
-        $("#getRow").hidden = u.state !== "newer";
-        b.classList.toggle("primary", u.state !== "newer"); // a newer one: Get is the button to press
-        if (u.state === "newer") $("#getUpdate").textContent = `Get Tycho ${u.latest}`;
+        const newer = u.state === "newer";
+        $("#installRow").hidden = !(newer && u.can_install);
+        $("#getRow").hidden = !newer;
+        b.classList.toggle("primary", !newer); // a newer one: install (or Get) is the button to press
+        $("#getUpdate").classList.toggle("primary", newer && !u.can_install);
+        if (newer) {
+          $("#installUpdate").textContent = `Download and install Tycho ${u.latest}`;
+          $("#getUpdate").textContent = u.can_install ? "See what's new" : `Get Tycho ${u.latest}`;
+        }
         notice(u);
       } catch (e) {
         [msg.textContent, msg.className] = ["Couldn't check.", "err"];  // never stuck on "Checking…" (#376)
       } finally {
         b.disabled = false;
       }
+    });
+    $("#installUpdate")?.addEventListener("click", async () => {
+      try {
+        const p = await api.install_update();
+        showInstall(p);
+        if (p.state === "downloading") followInstall();
+      } catch (e) {
+        showInstall({ state: "error", problem: "Couldn't start the download. Try again." });
+      }
+    });
+    $("#cancelUpdate")?.addEventListener("click", async () => {
+      try { showInstall(await api.cancel_update()); } catch (e) { /* the next poll says */ }
     });
     $("#getUpdate")?.addEventListener("click", async () => {
       try {
@@ -688,6 +735,8 @@
         $("#getErr").textContent = "Couldn't open the release page.";
       }
     });
+    // Back on the tab mid-download: pick the progress up again.
+    api.update_progress().then((p) => { showInstall(p); if (p.state === "downloading") followInstall(); }).catch(() => {});
   }
   // Quit, from Settings' Updates tab or the foot of the places (#486): asks the Host, as
   // the tray's Quit does. A problem is said beside the button, or as a toast.
