@@ -27,6 +27,8 @@ from tycho.start.assemble import (
     build_session,
     game_pack,
     game_state_for,
+    learning_for,
+    load_commands,
     load_keybinds,
     load_transcriber,
     watch_for_callouts,
@@ -325,12 +327,16 @@ def _start(
             if name == "tile" or name.startswith("tile_"):
                 live[name] = lambda v, name=name: tile.change(name, v)
     recent = Recent()  # Home's last exchanges: memory only (ADR 17)
+    matcher = load_commands(pack)  # shared with what Tycho learns of the player's words (#51)
+    school = learning_for(pack, matcher, display, spoken=speaker is not None)
     history = kept(current.keep_history is True)  # on the PC, only if they said yes (#484)
     follow(live, history)
 
     def ended(result: Result) -> None:
         recent.add(result)
         history.record(result)
+        if school is not None:
+            school.learner.observe(result)
 
     # Push-to-talk chosen again in the app listens at once (#646): first or second.
     ptt = PushToTalk(bindings, input_sources(*bindings))
@@ -371,6 +377,8 @@ def _start(
             push_to_talk=ptt,
             pack=pack,
             on_result=ended,
+            matcher=matcher,
+            teacher=school.teacher if school is not None else None,
         )
         live["confirm_seconds"] = lambda v: session.set_confirm_seconds(_float(v))
         live["look_at_screen"] = lambda v: session.set_looking(v is True)
@@ -396,6 +404,7 @@ def _start(
                     windowed=WINDOWED,
                     recent=recent.exchanges,
                     try_it=try_it,
+                    learning=school,
                 )
                 if outcome == "failed":
                     return 1

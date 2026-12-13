@@ -10,8 +10,9 @@ only adds phrases: the built-in isn't copied, so later releases' changes to it s
 reach the player (#134, and the tycho-commands skill). An emptied ``[[phrases]]`` entry
 is left in the file, since removing a table can take the comments below it. The file is
 edited with tomlkit, which keeps the player's own entries and comments as they are, and
-a change is written only after the new file loads as Tycho would load it. Changes apply
-when Tycho next starts.
+a change is written only after the new file loads as Tycho would load it. A running
+Tycho hears the change at once (``desktop.noticed``, #51); with none running, it
+applies when Tycho starts.
 """
 
 # tomlkit's containers are loosely typed.

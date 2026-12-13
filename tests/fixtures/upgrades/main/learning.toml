@@ -1,0 +1,10 @@
+# Phrases Tycho offered to learn and you turned down (Not this), so it won't offer
+# them again. Delete an entry, or this file, to be offered it again.
+
+[[declined]]
+phrase = "cross landing"
+command = "request_landing"
+
+[[declined]]
+phrase = "miny mode"
+command = "mining_mode"

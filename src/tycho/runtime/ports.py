@@ -7,6 +7,7 @@ from tycho.audio.clip import Samples
 from tycho.brain import BrainRequest, Decision
 from tycho.eyes import Picture
 from tycho.keybinds import Keybinds
+from tycho.runtime.messages import Progress, Result, Trace
 from tycho.situation import Situation
 from tycho.tile import Card
 
@@ -155,4 +156,21 @@ class Display(Protocol):
 
     def answering(self) -> bool:
         """Whether an answer's card is up in full, not yet read down to a strip (#550)."""
+        ...
+
+
+class Aside(Protocol):
+    """A request Tycho ends itself, with a line of its own: no command, no brain."""
+
+    def result(
+        self, progress: Progress, request: int, trace: Trace, heard: str, text: str
+    ) -> Result: ...
+
+
+class Teacher(Protocol):
+    """Teaching Tycho a phrase by voice (#51, ``tycho.learning``)."""
+
+    def heard(self, text: str, trying: bool) -> Aside | None:
+        """How the request ends if ``text`` teaches, or takes back, a phrase; None for
+        anything else, which goes on to be matched as usual."""
         ...

@@ -11,7 +11,7 @@ from tycho.brain import Exchange
 from tycho.brain.looking import LOOK_OFFER
 from tycho.brain.lookups import RECALLED
 from tycho.runtime.look import LOOK
-from tycho.runtime.messages import Result
+from tycho.runtime.messages import LEARN, Result
 from tycho.runtime.plotting import ROUTE
 from tycho.tile import Card
 
@@ -36,7 +36,7 @@ def would_speak(result: Result) -> bool:
         return bool(result.say.strip())
     if result.commands == ("say_again",):
         return result.done and bool(result.say)
-    if result.commands == (ROUTE,):  # Tycho's own line about the route (#588)
+    if result.commands in ((ROUTE,), (LEARN,)):  # Tycho's own line: a route (#588), a phrase (#51)
         return bool(result.say.strip())
     if result.commands == (LOOK,) and not result.by_brain:
         return bool(result.say.strip())  # Tycho's own line: looking is off, or no window (#31)
@@ -98,6 +98,8 @@ class Conversation:
         if not result.text or result.status in ("empty", "cancelled"):
             return
         if result.commands == ("say_again",):  # the answer it repeats is already there
+            return
+        if result.commands == (LEARN,):  # teaching a phrase isn't part of the talk (#51)
             return
         if result.status == "replied":
             # What it looked up and showed too (#564): told only what it said, the brain

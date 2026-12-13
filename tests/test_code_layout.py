@@ -17,7 +17,6 @@ LIMIT = 500
 OVER_LIMIT = {
     "brain/openrouter.py": 502,
     "games/star_citizen/items.py": 566,
-    "commands/matcher.py": 537,
     "games/star_citizen/ships.py": 519,
 }
 
