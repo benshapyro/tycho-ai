@@ -159,3 +159,45 @@ def test_an_ordinal_past_the_last_choice_asks_again() -> None:
     """Review of #748: "the third one" to a two-way question raised IndexError."""
     asked = "said: Which do you mean: fire the mining laser, or the module?"
     assert unasked(Heard("the third one", asked), (FIRE,), WITH_DECOYS, NAMED) == WHICH_ONE
+
+
+# --- The quantum drive (#756) ---------------------------------------------------------------
+
+QDRIVE = "v_toggle_qdrive_engagement"
+# Ben's labels (exported keybinds): all four on the left mouse button.
+TRAVEL_KEYS = Keybinds(
+    [
+        Action(name, map_name, label, inputs=(KeyInput(key),))
+        for name, map_name, label, key in [
+            (QDRIVE, "spaceship_quantum", "Engage Quantum Drive (Hold)", "mouse1"),
+            ("v_toggle_jump_request", "spaceship_quantum", "Jump Drive - Request Jump", "mouse1"),
+            ("v_set_quantum_mode", "spaceship_general", "Set Quantum Operator Mode", "q"),
+            (
+                "v_weapon_toggle_launch_missile",
+                "spaceship_missiles",
+                "Launch Missiles (Tap)",
+                "mouse1",
+            ),
+            ("v_deploy_landing_system", "spaceship_general", "Landing System (Deploy)", "n"),
+        ]
+    ]
+)
+TRAVEL_WORDS = spoken(offered_actions(TRAVEL_KEYS, MATCHER, SC), MATCHER)
+
+
+def test_the_pack_lists_the_quantum_drive() -> None:
+    assert QDRIVE in NAMED
+
+
+@pytest.mark.parametrize("said", ["launch missiles", "launch the missiles", "missiles away"])
+def test_missile_words_never_press_the_quantum_drive(said: str) -> None:
+    """Fails on the old code: Claude answered "launch missiles" with the quantum drive
+    ("Launching missiles.") 3 times in 5 once a look-up's description grew."""
+    assert unasked(Heard(said, ""), (QDRIVE,), TRAVEL_WORDS, NAMED) == WHICH_ONE
+
+
+@pytest.mark.parametrize(
+    "said", ["engage the quantum drive", "quantum drive engage", "engage the quantum"]
+)
+def test_words_for_the_quantum_drive_still_press_it(said: str) -> None:
+    assert unasked(Heard(said, ""), (QDRIVE,), TRAVEL_WORDS, NAMED) == ""

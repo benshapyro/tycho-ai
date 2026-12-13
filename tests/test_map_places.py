@@ -1,7 +1,9 @@
 """Route places from the game's own map list in the local library (#690, #740)."""
 
 import asyncio
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -197,6 +199,51 @@ def test_a_broken_page_is_a_wiki_error() -> None:
 
     with pytest.raises(WikiError, match="locations page 1"):
         asyncio.run(all_locations(Broken([])))
+
+
+def test_a_failed_page_stops_the_other_pages() -> None:
+    """#760: ``gather`` raised on the first failed page and left the rest running."""
+    finished: list[int] = []
+
+    class OnePageFails(FakeWiki):
+        async def get(self, path: str, params: Mapping[str, str | int] | None = None) -> Any:
+            number = int((params or {}).get("page[number]", 1))
+            if number == 2:
+                raise WikiError("/api/locations: HTTP 500")
+            if number > 2:
+                await asyncio.sleep(0.2)
+                finished.append(number)
+            return await super().get(path, params)
+
+    async def run() -> None:
+        source = OnePageFails([], per_page=2)
+        source.locations = list(MAP)
+        with pytest.raises(WikiError, match="HTTP 500"):
+            await all_locations(source)
+        await asyncio.sleep(0.3)
+
+    asyncio.run(run())
+    assert finished == []
+
+
+def test_a_failed_download_no_one_waited_for_isn_t_left_unread(tmp_path: Path) -> None:
+    """#760: asyncio logged "Task exception was never retrieved" for it."""
+    import gc
+
+    unread: list[object] = []
+
+    async def run() -> None:
+        asyncio.get_running_loop().set_exception_handler(lambda _loop, ctx: unread.append(ctx))
+        source = slow()
+        source.offline = True
+        found = places(tmp_path, source, wait=0.0)
+        await found.find("levski")
+        await asyncio.sleep(0.05)
+        gc.collect()
+
+    asyncio.run(run())
+    gc.collect()
+    assert unread == []
 
 
 def test_the_library_folder_is_in_the_knowledge_folder() -> None:

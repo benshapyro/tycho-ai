@@ -39,9 +39,11 @@ class Lookup(Protocol):
     A look-up may also set, read with ``getattr`` (so spell them exactly):
     ``seconds`` (its time limit), ``from_the_web`` (slow and unchecked: a filler line,
     and no pressing after it), ``instant`` (answers at once: no "Checking.", and it
-    runs alongside an act), ``credit`` (the source a spoken answer must name when
-    it used the look-up's data, "UEX") and ``close`` (an async method the brain awaits
-    as it closes, to stop work still running: it may be called more than once)."""
+    runs alongside an act; not kept for the follow-ups, as a fleet or settings note
+    isn't, unless ``remembered`` is set too: #758), ``credit`` (the source a spoken
+    answer must name when it used the look-up's data, "UEX") and ``close`` (an async
+    method the brain awaits as it closes, to stop work still running: it may be called
+    more than once)."""
 
     @property
     def name(self) -> str: ...
@@ -126,6 +128,12 @@ LOOKED_UP_CHARS = 80
 """The most of a look-up's words the follow-ups keep."""
 
 
+def recorded(lookup: object) -> bool:
+    """Whether a look-up is kept for the follow-ups (#564): every one but an ``instant``
+    note (fleet, settings), unless it's ``remembered`` (a scan's number, #758)."""
+    return not getattr(lookup, "instant", False) or bool(getattr(lookup, "remembered", False))
+
+
 def looked_up(name: str, arguments: object, *, web: bool) -> str:
     """A look-up in a few words, for the follow-ups (#564): a web search by its query,
     any other by its name and what it was asked."""
@@ -138,6 +146,11 @@ def looked_up(name: str, arguments: object, *, web: bool) -> str:
     values: list[str] = []
     for value in asked.values():  # ship_lookup and item_lookup take lists of names
         items = cast(list[object], value) if isinstance(value, list) else [value]
-        values += [str(v).strip() for v in items if isinstance(v, str | int | float)]
+        # A flag says nothing in words ("loadout": True read as "True", #754).
+        values += [
+            str(v).strip()
+            for v in items
+            if isinstance(v, str | int | float) and not isinstance(v, bool)
+        ]
     words = ", ".join(v for v in values if v)
     return f"looked up {name}" + (f" ({words[:LOOKED_UP_CHARS]})" if words else "")

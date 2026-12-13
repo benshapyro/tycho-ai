@@ -38,6 +38,18 @@ QUESTIONS: list[tuple[str, str | None, str | None]] = [
     # (what the player said, their system, the place the map knows it by)
     ("Levski", "Nyx", "Levski"),
     ("Lewski", "Nyx", "Levski"),  # misheard (#647)
+    # Misheard on Ben's PC tries (#647, #682), now against the game list's 579 names (#761).
+    ("Lipsky", "Nyx", "Levski"),
+    ("Lepski", "Nyx", "Levski"),
+    ("Lefsky", "Nyx", "Levski"),
+    ("dlevsky", "Nyx", "Levski"),
+    ("Ariel", "Stanton", "Arial"),
+    ("lorvile", "Stanton", "Lorville"),
+    ("orisun", "Stanton", "Orison"),
+    ("new babage", "Stanton", "New Babbage"),
+    ("port tresler", "Stanton", "Port Tressler"),
+    ("terminous", "Pyro", "Terminus"),
+    ("orbitary", "Pyro", "Orbituary"),
     ("Lorville", "Stanton", "Lorville"),
     ("Area 18", "Stanton", "Area18"),  # the map writes it as one word
     ("New Babbage", "Stanton", "New Babbage"),

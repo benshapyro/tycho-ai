@@ -24,6 +24,7 @@ from collections.abc import Callable, Iterable
 from contextlib import closing
 from pathlib import Path
 
+from tycho.games.star_citizen.library import too_few
 from tycho.games.star_citizen.ships import Ship, ShipLibrary, concepts_from_uex, ships_from_wiki
 from tycho.games.star_citizen.uex import concept_vehicles
 from tycho.games.star_citizen.wiki import WikiError, WikiSource, all_vehicles, current_version
@@ -62,6 +63,9 @@ async def ensure(
     if library is None:
         try:
             ships = ships_from_wiki(await all_vehicles(source))
+            before = await asyncio.to_thread(_newest_count, folder)
+            if short := too_few(len(ships), before):  # never over a good copy (#759)
+                raise WikiError(short)
         except WikiError as e:
             return await _fallback(folder, f"couldn't download the {version} ship data ({e})")
         library = ShipLibrary(ships, version=version, as_of=today().isoformat())
@@ -164,6 +168,16 @@ async def _fallback(folder: Path, problem: str) -> ShipLibrary:
         log.warning("Ship data: %s, so using the copy for %s", problem, library.version)
         return library
     raise ShipDataError(f"no ship data on this PC, and {problem}")
+
+
+def _newest_count(folder: Path) -> int | None:
+    """How many ships (not concepts) the newest readable copy on disk has; None if none."""
+    for path in _copies(folder):
+        try:
+            return sum(not ship.is_concept for ship in load(path).ships)
+        except sqlite3.Error, ValueError, KeyError:
+            continue
+    return None
 
 
 def _copies(folder: Path) -> list[Path]:

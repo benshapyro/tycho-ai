@@ -36,10 +36,14 @@ MAX_NAMES = 3
 SECONDS = 4.0
 """Matching is local and quick; a stock loadout asks the Wiki API (#617)."""
 LOADOUT_SECONDS = 2.5
-"""How long a stock loadout may take (about 0.3 s): a slow one is left out, said so."""
+"""How long a stock loadout may take (about 0.3 s): a slow one is left out, said so.
+It gets less when a search already used some of the look-up's time (#754)."""
 SEARCH_SECONDS = 1.5
 """How long a miss waits for the Wiki API's search (about 0.3 s): well inside the
-look-up's 2.5 s, so a slow search leaves the miss as it was, not a timeout."""
+look-up's ``SECONDS``, so a slow search leaves the miss as it was, not a timeout."""
+SPARE_SECONDS = 0.5
+"""Kept back from ``SECONDS`` for the thread hops and the answer, so a slow search and a
+slow loadout together still answer with the ship's facts, never a timeout (#754)."""
 SOURCE = (
     "Star Citizen Wiki API (api.star-citizen.wiki), from the game files; "
     "ships still in concept from UEX (uexcorp.space)"
@@ -143,6 +147,8 @@ class ShipLookup:
         if library is None:
             return failure(f"{self._problem}; answer from memory, and say it may be out of date")
         asked = [str(n) for n in cast(list[object], names)[:MAX_NAMES]]
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + SECONDS - SPARE_SECONDS
         # Off the event loop: matching a name the first time takes milliseconds
         # each, and push-to-talk must never wait for it.
         found = await asyncio.to_thread(lambda: [library.find(n) for n in asked])
@@ -161,7 +167,10 @@ class ShipLookup:
         )
         ships = [answer(f) for f in found]
         if arguments.get("loadout") is True:
-            await asyncio.gather(*(self._fit(f, s) for f, s in zip(found, ships, strict=True)))
+            left = min(LOADOUT_SECONDS, deadline - loop.time())
+            await asyncio.gather(
+                *(self._fit(f, s, left) for f, s in zip(found, ships, strict=True))
+            )
         result = {
             "source": SOURCE,
             "game_version": library.patch,
@@ -171,15 +180,19 @@ class ShipLookup:
         }
         return LookupResult(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
 
-    async def _fit(self, found: object, said: dict[str, object]) -> None:
-        """Adds a ship's stock loadout to what's said about it, or why there's none."""
+    async def _fit(self, found: object, said: dict[str, object], seconds: float) -> None:
+        """Adds a ship's stock loadout to what's said about it, or why there's none:
+        ``seconds`` is what's left of the look-up's time for it."""
         if not isinstance(found, Ship):
             return
         if found.is_concept:
             said["stock_loadout"] = NO_LOADOUT_CONCEPT
             return
+        if seconds <= 0:
+            said["stock_loadout"] = NO_LOADOUT_SLOW
+            return
         try:
-            fitted = await asyncio.wait_for(self._loadouts.of(found.key), LOADOUT_SECONDS)
+            fitted = await asyncio.wait_for(self._loadouts.of(found.key), seconds)
         except TimeoutError:
             said["stock_loadout"] = NO_LOADOUT_SLOW
             return

@@ -48,32 +48,64 @@ _WORDS: Mapping[str, int] = {
     "o": 0,
     "fourty": 40,
 }
-_GROUPED = re.compile(r"(?<=\d)[,.](?=\d{3}(?!\d))")
-"""The comma (or, written the European way, the dot) in "10,620"."""
-_SHORT = re.compile(r"\s*(\d+)(?:\.(\d{1,3}))?\s*k\s*", re.IGNORECASE)
-"""A number written short: "10.6k" is 10,600."""
+_GROUPED = re.compile(r"(?<=\d)[,.](?=\d{3}(?!\d)(?!\s*(?:k|thousand)\b))")
+"""The comma (or, written the European way, the dot) in "10,620"; not the dot in a
+number written short, "17.700k"."""
+_THOUSAND = frozenset({"k"})
+"""Written short: "17.7k"."""
+_TOKENS = re.compile(r"[a-z]+|\d+(?:\.\d+)?")
 
 Piece = int | str
 """One part of a spoken number: a number word's value, a group of digits as written
-("620", "06"), or "hundred" or "thousand"."""
+("620", "06"), or "hundred", "thousand" or "point"."""
 
 
 def readings(said: str) -> list[int]:
     """The numbers ``said`` could mean, the plain reading first; empty if it holds no
     number. "ten thousand six hundred twenty", "10,620", "10 620" and "ten six twenty"
-    all read 10620; "thirty five forty" reads 3540, then 30540."""
-    if short := _SHORT.fullmatch(said):
-        whole, part = short.group(1), (short.group(2) or "").ljust(3, "0")
-        return _kept([int(whole) * 1000 + int(part)])
+    all read 10620; "thirty five forty" reads 3540, then 30540. Short forms count too,
+    inside a sentence: "it's 10.6k", "ten point six thousand" are 10600 (#758). A number
+    word before written digits is read as a stray word first: "this one 10,620" is
+    10620, then 110620."""
     pieces = _pieces(said)
-    if not pieces or len(pieces) > LONGEST or pieces.count("thousand") > 1:
+    if not pieces or len(pieces) > LONGEST:
         return []
+    lead = next((i for i, piece in enumerate(pieces) if not isinstance(piece, int)), 0)
+    found: list[int] = []
+    if lead and any(isinstance(p, str) and p.isdigit() and len(p) >= 3 for p in pieces[lead:]):
+        found += _numbers(pieces[lead:])
+    found += _numbers(pieces)
+    return _kept(found)
+
+
+def _numbers(pieces: Sequence[Piece]) -> list[int]:
+    if pieces.count("thousand") > 1 or pieces.count("point") > 1:
+        return []
+    if "point" in pieces:
+        return _short(pieces)
     if "thousand" not in pieces:
-        return _kept(_below_a_thousand(pieces, 10**7))
+        return list(_below_a_thousand(pieces, 10**7))
     at = pieces.index("thousand")
     thousands = list(_below_a_thousand(pieces[:at], 10**4)) if at else []
     rest = list(_below_a_thousand(pieces[at + 1 :], 1000)) if pieces[at + 1 :] else [0]
-    return _kept(t * 1000 + r for t in thousands for r in rest)
+    return [t * 1000 + r for t in thousands for r in rest]
+
+
+def _short(pieces: Sequence[Piece]) -> list[int]:
+    """A number said short, with a point: "10.6k", "ten point six thousand" are 10600.
+    The point's digits come just before "thousand", one digit each, at most three."""
+    at = pieces.index("point")
+    end = pieces.index("thousand") if "thousand" in pieces else -1
+    decimals = pieces[at + 1 : end]
+    if not at or end < at or not decimals or pieces[end + 1 :]:
+        return []
+    if any((isinstance(d, int) and d > 9) or d in ("hundred", "point") for d in decimals):
+        return []
+    digits = "".join(str(d) for d in decimals)
+    if len(digits) > 3:
+        return []
+    part = int(digits.ljust(3, "0"))
+    return [whole * 1000 + part for whole in _below_a_thousand(pieces[:at], 10**4)]
 
 
 def _kept(numbers: Iterator[int] | Sequence[int]) -> list[int]:
@@ -84,9 +116,14 @@ def _pieces(said: str) -> list[Piece]:
     """The number words and digit groups in ``said``, in order. Any other word is left
     out ("a signature of", "and"), so the brain may pass the player's words whole."""
     pieces: list[Piece] = []
-    for token in re.findall(r"[a-z]+|\d+", _GROUPED.sub("", said.lower())):
-        if token.isdigit() or token in ("hundred", "thousand"):
+    for token in _TOKENS.findall(_GROUPED.sub("", said.lower())):
+        if "." in token:  # "10.6", from "10.6k"
+            whole, decimals = token.split(".")
+            pieces += [whole, "point", decimals]
+        elif token.isdigit() or token in ("hundred", "thousand", "point"):
             pieces.append(token)
+        elif token in _THOUSAND:
+            pieces.append("thousand")
         elif token in _WORDS:
             pieces.append(_WORDS[token])
     return pieces
@@ -145,12 +182,15 @@ class ScanSignature:
 
     instant = True
     """Sums over a table in memory: no "Checking." first."""
+    remembered = True
+    """Kept for the follow-ups ("and two of them?"), unlike a fleet note (#758)."""
 
     def __init__(self, table: Signatures) -> None:
         self._table = table
         self._totals = matches(table)
         sources = ", ".join(sorted({entry.source for entry in table.entries}))
-        self._source = f"Tycho's own table ({sources}; checked in patch {table.patches[-1]})"
+        newest = table.patches[-1]  # sorted as versions: 4.10 is after 4.9 (#758)
+        self._source = f"Tycho's own table ({sources}; checked in patch {newest})"
 
     @property
     def name(self) -> str:

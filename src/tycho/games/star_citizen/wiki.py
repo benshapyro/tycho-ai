@@ -163,7 +163,14 @@ async def all_locations(source: WikiSource) -> list[dict[str, Any]]:
         async with gate:
             return (await page(number))[0]
 
-    rest = await asyncio.gather(*(limited(n) for n in range(2, last + 1)))
+    pages = [asyncio.ensure_future(limited(n)) for n in range(2, last + 1)]
+    try:
+        rest = await asyncio.gather(*pages)
+    except BaseException:
+        for waiting in pages:  # one page failed: the others are no use now (#760)
+            waiting.cancel()
+        await asyncio.gather(*pages, return_exceptions=True)
+        raise
     locations = first + [record for records in rest for record in records]
     log.debug("Downloaded %d locations from the Star Citizen Wiki API", len(locations))
     return locations

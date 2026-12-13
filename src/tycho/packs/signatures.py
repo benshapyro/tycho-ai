@@ -18,6 +18,7 @@ patch it was checked in and where the number came from. The sums are code
     source = "community tables"
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import cast
@@ -55,8 +56,9 @@ class Signatures:
 
     @property
     def patches(self) -> tuple[str, ...]:
-        """Every patch an entry was checked in, oldest first as text sorts them."""
-        return tuple(sorted({entry.patch for entry in self.entries}))
+        """Every patch an entry was checked in, oldest first, as versions ("4.9" before
+        "4.10", #758)."""
+        return tuple(sorted({entry.patch for entry in self.entries}, key=_version))
 
 
 def read(table: Mapping[str, object], where: str) -> Signatures:
@@ -123,3 +125,8 @@ def _words(row: Mapping[str, object], key: str, where: str, whose: str) -> str:
 
 def _whole(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _version(patch: str) -> tuple[int, ...]:
+    """A patch's numbers, to sort by: "4.10.3-LIVE.13165946" is (4, 10, 3, 13165946)."""
+    return tuple(int(n) for n in re.findall(r"\d+", patch))
