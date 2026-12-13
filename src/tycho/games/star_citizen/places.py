@@ -1,5 +1,6 @@
 """Where a route may go: places' names from UEX's terminal list (#588, Ben's choice of
-24 Nov 2026), until Tycho can read the game's own list.
+24 Nov 2026). Since 1.1 the game's own list, kept in the local library
+(``map_places.py``), comes first, and UEX's is the backup while that's being built.
 
 A name from here is only what Tycho types into the map's search: the map's own result
 must show it before anything more is clicked (``runtime/route.py``), so a name UEX has
@@ -58,14 +59,7 @@ class UexPlaces:
         return best_place(self._trade.terminals.values(), said, system)
 
     def guessed(self, said: str, name: str) -> bool:
-        """A guess unless every word said (but filler) is a word of the name, or it's
-        one of the names' short forms ("a18"): "lorvile" and "dlevsky" are guesses,
-        "wide forest" for ARC-L1 Wide Forest Station isn't."""
-        spoken = " ".join(normalize(said))
-        if spoken in PLACE_ALIASES or squash(said) == squash(name):
-            return False
-        words = {squash(word) for word in normalize(name)}
-        return not all(squash(w) in words for w in normalize(said) if w not in FILLER)
+        return guessed(said, name)
 
     def name_of(self, route_id: str) -> str | None:
         """ "levski_all-001" is Levski: the id's first word is a place's whole name."""
@@ -85,6 +79,18 @@ class UexPlaces:
         closing, self._closing = self._closing, None
         if closing is not None:
             await closing()
+
+
+def guessed(said: str, name: str) -> bool:
+    """Whether ``name`` is a guess at what was ``said``: unless every word said (but
+    filler) is a word of the name, or it's one of the names' short forms ("a18"):
+    "lorvile" and "dlevsky" are guesses, "wide forest" for ARC-L1 Wide Forest Station
+    isn't."""
+    spoken = " ".join(normalize(said))
+    if spoken in PLACE_ALIASES or squash(said) == squash(name):
+        return False
+    words = {squash(word) for word in normalize(name)}
+    return not all(squash(w) in words for w in normalize(said) if w not in FILLER)
 
 
 def best_place(

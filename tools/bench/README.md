@@ -10,6 +10,7 @@ Install the extra packages these tools need with `uv sync --group bench`.
 | Fast-path commands | `commands_report.py` | none |
 | Speech model's graphics memory | `gpu_memory.py` | none |
 | Look-up times (live UEX and Wiki API) | `lookup_times.py` | none |
+| The local game library against the online look-ups (#740) | `library_times.py` | none |
 | Language model ("brain") | `brain_report.py` | `anthropic`, optionally `cerebras` |
 | Fast router (Jev) | `jev_report.py` | `typesafe` |
 | Voices | `tts/elevenlabs_tts.py`, `tts/kokoro_tts.py`, `tts/design_voices.py` | `elevenlabs` for the ElevenLabs scripts |
@@ -160,3 +161,16 @@ Forty questions: the "where is" and "how do I" requests from a play session, new
 A stronger Claude (`JUDGE`) grades each question's answers side by side, shuffled so it can't tell the modes apart: right, partial, wrong or none. By default it grades against the question's reference answer in [`web_references.toml`](web_references.toml), about 1 cent a question; a question with no reference stays ungraded. `--judge search` has it search the web itself instead, about 8 cents a question, which cost most of the 12 Nov run. The references were written from that run's graded answers and haven't been checked in the game: the news and opinion ones date first, so update them when the game changes. `--compare` grades an earlier run's answers (its JSONL) beside the new ones as "(before)", so a change to one mode is measured without paying for the other again.
 
 It prints each answer with its time, searches, pages read, cost, stop reason and grade, then a summary per mode and how often a question got the same grade in every round, and appends every new row to `recordings/web_trial.jsonl`. Spot-check the judge by reading some answers yourself. A failed grading leaves that question ungraded and the run goes on. It stops starting new work at `--budget` dollars (5 by default); a fallback-only round costs about $1.10 plus about $0.25 of judging, on the Anthropic key Tycho stores or `ANTHROPIC_API_KEY`.
+
+## The local game library against the online look-ups (#740, #690)
+
+`library_times.py` asks the same 27 place questions (said as a player says them, with their system) through the library's copy of the game's map list and through UEX's terminal list, grades each against the name the map knows, and times building the copy, opening it from disk, and each question, cold and warm. Free, no keys; it writes only to a temporary folder.
+
+Measured 13 December 2026, patch 4.10.3-LIVE.13165946, 5 rounds, from a cloud container:
+
+| | Places known | Right | Wrong | Not found | First question | Then (median) |
+|---|---|---|---|---|---|---|
+| **Library (the game's list, kept)** | **579** | **27** | **0** | **0** | **0.04 s** | **0.5 ms** |
+| UEX's terminal list | 184 | 22 | 1 | 4 | 1.4 s | 2.3 ms |
+
+Building the copy took 0.7 s (11 pages of the Wiki API's `/api/locations`, four at a time; slowest 1.0 s) and opening it at the next start 1.7 ms. UEX missed Grim HEX, Klescher Rehabilitation Facility, Security Post Kareah and the comm arrays, and named Checkmate "Checkmate Station". Both are free, so the cost per question is $0.
