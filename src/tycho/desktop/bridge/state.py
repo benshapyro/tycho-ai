@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
-from tycho import games, updates
+from tycho import games, paths, updater, updates
 from tycho.desktop import setup
 from tycho.desktop.commands import Commands
 from tycho.desktop.keys import KeyCheck
@@ -61,6 +61,10 @@ class State:
         listening: Callable[[], bool | None] = lambda: None,
         trying: Callable[[bool], bool] = lambda _on: False,
         opening: str = "",
+        game_in_front: Callable[[], bool] = lambda: False,
+        fetch: updater.Fetch = updater.fetch,
+        after_exit: updater.AfterExit = updater.after_exit,
+        updates_folder: Path | None = None,
     ) -> None:
         """``apply`` changes a setting in the running Tycho (the live callbacks);
         ``findings`` are the checks ``tycho check`` makes; ``key_check`` tries a key
@@ -75,7 +79,10 @@ class State:
         the running Tycho is listening (False: paused), None while none is running.
         ``trying`` turns setup's Try it on or off in the running Tycho (ADR 17): False
         if none is running. ``opening`` is where the window opens the first time:
-        "try_it" just after a first run's setup, else Home."""
+        "try_it" just after a first run's setup, else Home. ``game_in_front``: the chosen
+        game's window is in front, so a downloaded update waits (#299); ``fetch``,
+        ``after_exit`` and ``updates_folder`` are the updater's download, the installer
+        to run once Tycho has quit, and where the download goes (stand-ins in tests)."""
         self._apply = apply
         self._findings = findings
         self._path = settings_path
@@ -107,7 +114,18 @@ class State:
         self._checked: tuple[float, updates.Release | None] | None = None
         """When the window last asked GitHub, and what it said: kept for an hour (#376)."""
         self._release: updates.Release | None = None
-        """The newer release the last check found: the only page ``open_release`` opens."""
+        """The newer release the last check found: the only page ``open_release`` opens,
+        and the only installer ``install_update`` downloads."""
+        self._game_in_front = game_in_front
+        self._fetch = fetch
+        self._after_exit = after_exit
+        self._updates_folder = updates_folder or paths.updates_dir()
+        self._update_lock = threading.Lock()
+        self._update: dict[str, object] = {"state": ""}
+        """Download and install's progress, as the page shows it (#299)."""
+        self._update_file: tuple[Path, updates.Installer] | None = None
+        """The downloaded, checked installer, waiting to run."""
+        self._cancel_update = threading.Event()
 
     def _cached(self, what: str, key: object, look: Callable[[], object]) -> object:
         hit = self._cache.get(what)

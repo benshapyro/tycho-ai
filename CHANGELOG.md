@@ -8,6 +8,9 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 
 ## [Unreleased]
 
+### Added
+- Updating takes one click: when a newer Tycho is out, Settings, Updates has **Download and install**. Tycho downloads the installer from its GitHub release, checks it's exactly the file listed there, then closes and opens the installer, which keeps your settings and keys. It only happens when you press it, it waits while the game is in front, and **See what's new** still opens the release page. To get this version itself, install it from the release page as before: the button is there for the versions after it. ([#299](https://github.com/benshapyro/tycho-ai/issues/299))
+
 ## [1.0.0] - 2026-12-09
 
 ### Fixed
