@@ -16,9 +16,8 @@ from tycho.doctor import start_update_check
 from tycho.findings import TYCHO
 from tycho.history import follow, kept
 from tycho.packs import GameDataError, built_in
-from tycho.ptt import sticks
-from tycho.ptt.binding import Binding, every_binding
-from tycho.ptt.devices import describe, describe_all, input_sources, rebind
+from tycho.ptt.binding import every_binding
+from tycho.ptt.devices import describe_all, input_sources, rebind
 from tycho.ptt.monitor import PushToTalk
 from tycho.runtime.messages import Result
 from tycho.runtime.recent import Recent
@@ -30,7 +29,9 @@ from tycho.start.assemble import (
     load_keybinds,
     load_transcriber,
     watch_for_callouts,
+    watch_for_games,
 )
+from tycho.start.bind import bind_command
 from tycho.start.serve import serve
 from tycho.stt import ModelError
 from tycho.voice.choice import load_speaker
@@ -173,6 +174,10 @@ def _run(
     previous: Settings | None = None
     """The settings before a restart, while the new game hasn't started yet (#329)."""
     notices: list[str] = []
+    skip: set[str] = set()
+    """Games that didn't start this run: never switched to by themselves again (#481)."""
+    arrived = ""
+    """Said once, as Tycho starts after switching games by itself (#481)."""
     if crashed is not None:
         notices.append(crashes.STOPPED.format(file=crashed))
         log.warning("%s", notices[0])
@@ -187,10 +192,14 @@ def _run(
                 reopen=reopen,
                 notices=notices,
                 try_it=try_it,
+                skip=frozenset(skip),
+                arrived=arrived,
             )
         except GAME_ERRORS as e:
             if previous is None or previous.game == current.game:
                 raise
+            skip.add(current.game)
+            arrived = ""
             # The new game didn't start (its folder isn't there): rather than vanish with
             # the window already closed, go back to the game that ran, and say why (#329).
             current, notices = _back_to(previous, current, str(e))
@@ -199,12 +208,16 @@ def _run(
         finally:
             if starting is not None:
                 starting.close()
-        if code != RESTART:
+        if code not in (RESTART, SWITCHED, SWITCHED_OPEN):
             return code
-        # A new game was picked in the window (#295): everything loaded at start, again.
+        # A new game was picked in the window (#295), or came to the front (#481):
+        # everything loaded at start, again.
         log.info("Restarting with the settings as saved")
         previous, current, notices = current, settings.load(), []
-        reopen, try_it = True, False
+        reopen, try_it = code != SWITCHED, False
+        arrived = ""
+        if code != RESTART and previous.game != current.game:
+            arrived = SWITCHED_TO.format(name=built_in(current.game).name)
         if previous.game != current.game and window and sys.platform == "win32":
             from tycho.desktop.setup import needs_setup
 
@@ -215,12 +228,20 @@ def _run(
                     # Set up like a first run, so the window opens on Try it (#467).
                     current, try_it = settings.load(), True
                 else:
+                    skip.add(current.game)
                     current, notices = _back_to(previous, current, "its setup wasn't finished")
-                    previous = None
+                    previous, arrived = None, ""
 
 
+SWITCHED_TO = "Switched to {name}."
+"""Said once, after Tycho switched games by itself (#481)."""
 RESTART = -1
 """``_start``'s answer when the voice loop stopped to start again (#295)."""
+SWITCHED = -2
+"""``_start``'s answer when another game came to the front and Tycho switched to it by
+itself (#481), with its window closed: it stays closed."""
+SWITCHED_OPEN = -3
+"""As ``SWITCHED``, with Tycho's window open: it opens again on the new game."""
 
 
 GAME_ERRORS = (FileNotFoundError, GameDataError)
@@ -246,12 +267,15 @@ def _start(
     reopen: bool = False,
     notices: Sequence[str] = (),
     try_it: bool = False,
+    skip: frozenset[str] = frozenset(),
+    arrived: str = "",
 ) -> int:
     """Everything after setup: the speech model, the keybinds, the Tile, the
     microphone, then listening. ``RESTART`` if the window asked to start again;
     ``reopen`` opens the window once listening, as it was before a restart. ``notices``
     are shown on the Tile once it's up (why a new game didn't start, #329). ``try_it``
-    opens the window once listening, on setup's Try it (ADR 17)."""
+    opens the window once listening, on setup's Try it (ADR 17). ``skip`` and ``arrived``
+    are for switching games by itself (``watch_for_games``, #481)."""
     from tycho.address import Address, Pronouncing
     from tycho.audio.microphone import Microphone
     from tycho.eyes.windows import WindowsCamera, WindowsScreenReader
@@ -261,6 +285,7 @@ def _start(
         WindowsClicker,
         WindowsFocusCheck,
         WindowsKeySender,
+        foreground_executable,
     )
     from tycho.runtime.actionlog import FileActionLog
     from tycho.tile import record as tile_record
@@ -375,6 +400,12 @@ def _start(
         live["confirm_seconds"] = lambda v: session.set_confirm_seconds(_float(v))
         live["look_at_screen"] = lambda v: session.set_looking(v is True)
         callouts = watch_for_callouts(current, pack, game_state, session)
+        switch = None  # only with the tray, whose restart starts the new game (#481)
+        if window and sys.platform == "win32":
+            switch = watch_for_games(
+                current, pack, session, foreground_executable, skip=skip, arrived=arrived
+            )
+            live["switch_games"] = switch.turn_on
         if callouts is not None:
             live["callouts"] = callouts.turn_on
         tile.on_stopped = lambda _why: session.tell(TILE_STOPPED)  # said, once (#297)
@@ -391,11 +422,12 @@ def _start(
                     live,
                     display,
                     requests,
-                    serve=lambda stop: serve(session, store, stop, callouts),
+                    serve=lambda stop: serve(session, store, stop, callouts, switch),
                     reopen=reopen,
                     windowed=WINDOWED,
                     recent=recent.exchanges,
                     try_it=try_it,
+                    switch=switch,
                 )
                 if outcome == "failed":
                     return 1
@@ -409,6 +441,8 @@ def _start(
                 display.close()
     if mic.overflows:
         log.warning("The microphone dropped audio %d time(s)", mic.overflows)
+    if restart and switch is not None and switch.switched is not None:
+        return SWITCHED_OPEN if switch.reopen else SWITCHED
     return RESTART if restart else 0
 
 
@@ -423,58 +457,6 @@ NO_BUTTON = (
     "Tycho has no push-to-talk button yet. Open Tycho and choose one in setup, or run "
     "`tycho bind` in a terminal."
 )
-
-
-def bind_command(current: Settings, *, second: bool = False) -> Settings | None:
-    """Choose the push-to-talk button, or with ``second`` another one held the same way
-    (#621). The other button, pressed out of habit, is never taken (#629), as in the app."""
-    from tycho.ptt import windows as win
-    from tycho.ptt.monitor import capture_binding
-
-    ignore = {win.LEFT_MOUSE}
-    other = None
-    if not second and current.push_to_talk_2:
-        # The same answer as the app's (#629): the second isn't taken as the first.
-        other = Binding.parse(current.push_to_talk_2)
-        ignore.add(other)
-    if second:
-        first = current.push_to_talk_binding
-        if first is None:
-            print("Choose your first push-to-talk button before a second: run `tycho bind`.")
-            return None
-        ignore.add(first)
-        other = first
-        print("Press the second button you want to hold while talking, say one on your")
-        print(f"joystick. {describe(first)} stays your push-to-talk too.")
-    else:
-        print("Press the button you want to hold while talking: a keyboard key, a mouse")
-        print("button (not left click) or a joystick button. A mouse side button works well.")
-        if other is not None:  # #634: say it's skipped, or pressing it seems unheard
-            print(f"{describe(other)} is your second push-to-talk button, so it doesn't count")
-            print("here: run `tycho bind --remove-second` first to make it your first.")
-    sources = input_sources(None)
-    found = capture_binding(sources, ignore=frozenset(ignore), timeout=30)
-    if found is None:
-        print("No button pressed within 30 seconds; nothing changed.")
-        return None
-    name = "push_to_talk_2" if second else "push_to_talk"
-    updated = current.model_copy(update={name: str(found)})
-    path = settings.save(updated)
-    which = "Your second push-to-talk button" if second else "Push-to-talk"
-    print(f"{which} is now {describe(found)}. Saved to {path}")
-    if note := sticks.swap_note(found):  # a twin stick can take its place (#623)
-        print(note)
-    return updated
-
-
-def remove_second_command(current: Settings) -> int:
-    """Back to one push-to-talk button."""
-    if current.push_to_talk_2 is None:
-        print("You have one push-to-talk button already; nothing changed.")
-        return 0
-    path = settings.save(current.model_copy(update={"push_to_talk_2": None}))
-    print(f"Removed your second push-to-talk button. Saved to {path}")
-    return 0
 
 
 def _route_record(pack: GamePack) -> FailedRoute | None:

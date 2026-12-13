@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from tycho.runtime import Session
     from tycho.runtime.instance import OpenRequests
     from tycho.runtime.recent import Exchange
+    from tycho.runtime.switching import GameSwitch
     from tycho.spoken_settings import Live
     from tycho.tile.display import TileDisplay
 
@@ -58,6 +59,7 @@ def serve_with_tray(
     windowed: bool = False,
     recent: Callable[[], Sequence[Exchange]] = lambda: [],
     try_it: bool = False,
+    switch: GameSwitch | None = None,
 ) -> Literal["stopped", "restart", "failed"]:
     """Run the session with Tycho's tray icon (ADR 17): pause, the Tile, the logs, quit.
     Without a tray (it couldn't start), the terminal only, as before; with no terminal
@@ -66,7 +68,9 @@ def serve_with_tray(
     ``reopen`` opens the window at once, as it was before that restart. ``serve`` runs
     the session until the event it's given is set (``tycho.start.serve``); ``windowed``:
     the Start menu's Tycho, with no terminal. ``try_it``: a first run's setup just
-    finished, so the window opens at once on setup's Try it (ADR 17)."""
+    finished, so the window opens at once on setup's Try it (ADR 17). ``switch``
+    watches for another game in front (#481): it restarts through the tray's ``Host``,
+    so with no tray it never switches."""
 
     from tycho.desktop.host import Host
     from tycho.desktop.menu import TrayMenu
@@ -118,6 +122,9 @@ def serve_with_tray(
         return "stopped"
     if requests is not None:
         requests.target = lambda: host.ask("open")
+    if switch is not None:
+        switch.window_open = lambda: window.is_open
+        switch.restart = host.restart
     if reopen or try_it:
         host.ask("open")  # the window asked for the restart: it's back, on the new loop
     elif _privacy_unasked():
