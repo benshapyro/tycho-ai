@@ -8,6 +8,10 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 
 ## [Unreleased]
 
+### Added
+- Ask how much a material's quality changes what you craft ("how much better is quality 800 iron for the FS-9?") and Tycho gives the number for each stat, such as "Fire Rate up 7.2 percent", from the game's own data. It also says what dismantling an item gives back. Where the game data has no number, Tycho says so instead of guessing. ([#745](https://github.com/benshapyro/tycho-ai/issues/745))
+- Ask what a ship comes fitted with ("what's the Galaxy's loadout?") and Tycho lists its stock guns, missiles, shields, power plants, coolers, quantum drive and mining lasers by size, and can show them on the Tile's loadout card. ([#617](https://github.com/benshapyro/tycho-ai/issues/617))
+
 ## [1.0.0] - 2026-12-09
 
 ### Fixed

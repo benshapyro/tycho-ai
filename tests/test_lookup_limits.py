@@ -6,6 +6,7 @@ from tycho.games.star_citizen import (
     items,
     mining,
     refining,
+    ship_lookup,
     trade_lookup,
 )
 from tycho.runtime.asking import LOOKING_SECONDS
@@ -15,7 +16,8 @@ def test_no_look_up_can_take_most_of_the_extra_time_it_gets() -> None:
     # A look-up moves the request's deadline LOOKING_SECONDS on (#166, #178). A limit
     # close to that left Claude no time to answer after a slow source gave up: each
     # leaves Claude at least 2 s. Every one measured under 1 s (8 November 2026).
-    # Not here: ship_lookup (local data, LOOKUP_SECONDS), the fleet (a local file) and
+    # ship_lookup is local data, but a stock loadout asks the Wiki API (#617).
+    # Not here: the fleet (a local file) and
     # web search (12 s, a separate Claude request that's slow by nature).
     limits = {
         "trade": trade_lookup.SECONDS,
@@ -23,6 +25,7 @@ def test_no_look_up_can_take_most_of_the_extra_time_it_gets() -> None:
         "mining": mining.SECONDS,
         "blueprints": blueprints.SECONDS,
         "refining": refining.SECONDS,
+        "ships": ship_lookup.SECONDS,
     }
     assert all(seconds <= LOOKING_SECONDS - 2.0 for seconds in limits.values()), limits
 
