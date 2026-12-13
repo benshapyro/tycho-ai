@@ -70,6 +70,11 @@ def cache_dir() -> Path:
     return data_dir() / "cache"
 
 
+def updates_dir() -> Path:
+    """The newest Tycho installer, downloaded by Download and install (#299)."""
+    return data_dir() / "updates"
+
+
 def models_dir() -> Path:
     if custom := os.environ.get("TYCHO_MODELS"):
         return Path(custom)

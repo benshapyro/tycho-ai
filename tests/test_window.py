@@ -404,6 +404,7 @@ def test_nothing_private_is_offered_to_the_page() -> None:
             "about",
             "add_phrase",
             "cancel_capture",
+            "cancel_update",
             "capture_push_to_talk",
             "check_updates",
             "choose_game_folder",
@@ -415,6 +416,7 @@ def test_nothing_private_is_offered_to_the_page() -> None:
             "forget_note",
             "history",
             "history_session",
+            "install_update",
             "keys",
             "memory",
             "microphone_level",
@@ -437,6 +439,7 @@ def test_nothing_private_is_offered_to_the_page() -> None:
             "tile_preview",
             "try_it",
             "undo",
+            "update_progress",
         ]
     )
 
@@ -652,7 +655,12 @@ def test_a_window_with_nothing_to_stop_offers_no_quit(path: Path) -> None:
 def test_check_for_updates_says_a_newer_tycho_is_out(path: Path) -> None:
     latest, _ = _releases(NEWER)
     bridge, _ = _bridge(path, latest_release=latest)
-    assert bridge.check_updates() == {"state": "newer", "current": __version__, "latest": "99.0.0"}
+    assert bridge.check_updates() == {
+        "state": "newer",
+        "current": __version__,
+        "latest": "99.0.0",
+        "can_install": False,  # no installer listed, and no running Tycho to quit
+    }
 
 
 def test_check_for_updates_says_when_this_is_the_latest(path: Path) -> None:
@@ -727,7 +735,8 @@ def test_the_updates_tab_shows_the_get_button_from_the_last_check() -> None:
     """#376: the notice opened the Updates tab with no "Get Tycho X" button, and a check
     that failed left the button on "Checking…"."""
     page = (Path(__file__).parents[1] / "src/tycho/desktop/app/app.js").read_text("utf-8")
-    assert '${lastUpdate.state === "newer" ? "" : "hidden"}' in page
+    assert '<div class="keyrow" id="getRow" ${newer ? "" : "hidden"}>' in page
+    assert 'const newer = lastUpdate.state === "newer";' in page
     assert "lastUpdate = u;" in page
     assert "} finally {\n        b.disabled = false;" in page
 

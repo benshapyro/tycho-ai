@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tycho import __version__, crash_reports, crashes, logs, settings
+from tycho import __version__, crash_reports, crashes, logs, settings, updater
 from tycho.audio.source import AudioError, microphone_device
 from tycho.brain_choice import load_brain
 from tycho.desktop import shell
@@ -114,6 +114,10 @@ def run_command(current: Settings, *, verbose: bool = False, window: bool = True
         log.error("%s", e)
         print(f"Run `{TYCHO} check` for a full diagnosis.", file=sys.stderr)
         return 1
+    finally:
+        # Download and install (#299): its installer runs now that Tycho's lock is let
+        # go, so setup doesn't find Tycho still running. Nothing waits unless pressed.
+        updater.after_exit.run()
 
 
 def _crash_reports(current: Settings) -> None:

@@ -10,6 +10,7 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 
 ### Added
 - Say the number on a mining scan and Tycho tells you what it is: "what's a 10,620?" gets "10,620 is three Beryl rocks". Tycho says the number back first, so you hear it if it misheard, and it only names an exact match: a number that fits nothing gets "read it again", never a guess, and a number two ores share names both. The numbers are Tycho's own table (from community mining tables, checked in patch 4.9). ([#691](https://github.com/benshapyro/tycho-ai/issues/691))
+- Updating takes one click: when a newer Tycho is out, Settings, Updates has **Download and install**. Tycho downloads the installer from its GitHub release, checks it's exactly the file listed there, then closes and opens the installer, which keeps your settings and keys. It only happens when you press it, it waits while the game is in front, and **See what's new** still opens the release page. To get this version itself, install it from the release page as before: the button is there for the versions after it. ([#299](https://github.com/benshapyro/tycho-ai/issues/299))
 
 ## [1.0.0] - 2026-12-09
 
