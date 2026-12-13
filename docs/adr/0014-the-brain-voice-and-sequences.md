@@ -196,7 +196,7 @@ All other terms of the local check stand: during the flow, frames are read and d
 
 ## Amendment, 13 December 2026: reading a scan's number
 
-*Status: proposed. The maintainer agreed to the direction on 13 December 2026 ("Tycho may say a number it read off the screen", read twice, [#691](https://github.com/benshapyro/tycho-ai/issues/691)); this text waits for his approval in its PR.*
+*Status: accepted. The maintainer agreed to the direction on 13 December 2026 ("Tycho may say a number it read off the screen", read twice, [#691](https://github.com/benshapyro/tycho-ai/issues/691)), and approved this text the same day (#762).*
 
 **Context.** A mining scan shows one number for a cluster of rocks (10,620 is three Beryl rocks). Tycho works out what it means from the pack's table, by exact sums. A player in the pilot's seat would rather ask "what am I scanning?" than read the number aloud. Sending the picture to the brain would work, but a model reading one digit wrong names another ore (most totals are one digit away from a total that means something else), and a picture leaves the PC when a number would do. The local check (above) reads words on the PC, but may never say what it read or give it to the brain.
 

@@ -41,7 +41,7 @@ After the 1.1 design proposal, Ben said "yes to all" in the project thread on 13
 6. **The updater (#299)** is built now, before signing.
 7. **Signing:** Azure Artifact Signing, only after its price and eligibility are confirmed on Microsoft's own page.
 
-**Built so far:** mining, part 1 (the table, the sums and a number the player says): `packs/star-citizen/signatures.toml`, `packs/signatures.py`, `games/star_citizen/scan.py`. Part 1 merged in #757. Part 2 reads the number off the screen (`runtime/look.py`'s `read_scan`, the table's `look` phrases, ADR 14's amendment of 13 December 2026); its PC check at two screen sizes is still to do.
+**Built so far:** mining, part 1 (the table, the sums and a number the player says): `packs/star-citizen/signatures.toml`, `packs/signatures.py`, `games/star_citizen/scan.py`. Part 1 merged in #757. Part 2 reads the number off the screen (`runtime/look.py`'s `read_scan`, the table's `look` phrases, ADR 14's amendment of 13 December 2026, approved by Ben that day in #762); its PC check at two screen sizes is still to do.
 
 ## Ground rules for all three
 
