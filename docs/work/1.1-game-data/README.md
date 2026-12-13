@@ -29,6 +29,20 @@ Ben answered in the project thread on 28 Nov 2026 (**stated**):
 
 The ADR texts themselves still need Ben's approval when their PRs come.
 
+## Ben's decisions (13 December 2026)
+
+After the 1.1 design proposal, Ben said "yes to all" in the project thread on 13 Dec 2026 (**stated**):
+
+1. **Route place names** come from the Wiki API's copy of the game's own map list first (592 places against UEX's 184). A reader of the player's game files is built only if a test on the PC shows it's needed. This replaces "the player's install first" from 28 November.
+2. **Two releases:** 1.1 is game data and telemetry; 1.2 is the second game (#481, #421, #59, #642, #575).
+3. **Telemetry:** run the PC test now. Tycho shows the steps and never changes Windows settings itself.
+4. **Mining:** Tycho may say a number it read off the screen, read twice and agreeing (one line in ADR 14, whose text still comes to Ben in its PR).
+5. **Downloadable packs (#482)** move out of 1.1.
+6. **The updater (#299)** is built now, before signing.
+7. **Signing:** Azure Artifact Signing, only after its price and eligibility are confirmed on Microsoft's own page.
+
+**Built so far:** mining, part 1 (the table, the sums and a number the player says): `packs/star-citizen/signatures.toml`, `packs/signatures.py`, `games/star_citizen/scan.py`. Part 2 is reading the number off the screen.
+
 ## Ground rules for all three
 
 - Our own code only. Sources are described as "public protocol docs and community examples"; nothing is copied or ported (AGENTS.md hard rules).

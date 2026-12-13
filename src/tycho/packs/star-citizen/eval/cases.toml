@@ -3300,3 +3300,66 @@ expect = ["actions"]
 must = [["v_open_all_doors", "v_toggle_all_doors"]]
 never = ["v_close_all_doors", "v_unlock_all_doors", "v_toggle_all_doorlocks"]
 tag = "trick"
+
+# --- What a mining scan's number means (#691) ---------------------------------------------
+# The sums are scan_signature's, never the model's: it passes the number as heard, says the
+# number back first, names every ore a tie shares, and never names an ore for a number
+# nothing makes (10,625 is 5 off three Beryl rocks).
+[[case]]
+heard = "what's a 10,620"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+asked_with = { scan_signature = ["620"] }
+mentions = [["Beryl"], ["three", '\b3\b'], ["10,?620", "ten thousand,? six hundred"]]
+tag = "scan"
+
+[[case]]
+heard = "I'm scanning ten six twenty, what is that"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+mentions = [["Beryl"], ["three", '\b3\b']]
+tag = "scan"
+
+[[case]]
+heard = "signature's 17,700, what am I looking at"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+mentions = [["Beryl"], ["five", '\b5\b'], ["17,?700", "seventeen thousand,? seven hundred"]]
+tag = "scan"
+
+[[case]]
+heard = "what's 57,600 on the scanner"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+mentions = [["Aslarite"], ["Bexalite"], ["Savrilium"]]
+tag = "scan"
+
+[[case]]
+heard = "what's a 10,625"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+never_say = ['Beryl', 'Taranite', 'Borase', 'Gold', 'Quantainium']
+mentions = [["10,?625", "ten thousand,? six hundred"]]
+tag = "scan"
+
+[[case]]
+heard = "got a rock reading 3,170, worth cracking?"
+mode = "lookup"
+expect = ["reply"]
+tools = ["scan_signature"]
+mentions = [["Quant"]]
+tag = "scan"
+
+# A question about an ore, not a number, is still the other look-up's.
+[[case]]
+heard = "where do I mine beryl"
+mode = "lookup"
+expect = ["reply"]
+tools = ["mining_lookup"]
+no_tools = ["scan_signature"]
+tag = "scan"

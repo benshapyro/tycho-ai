@@ -98,6 +98,7 @@ from tycho.games.star_citizen.item_lookup import ItemLookup
 from tycho.games.star_citizen.mining import MiningLookup
 from tycho.games.star_citizen.owned import OwnedBlueprints
 from tycho.games.star_citizen.owned_tool import OwnedTool
+from tycho.games.star_citizen.scan import ScanSignature
 from tycho.games.star_citizen.ship_lookup import ShipLookup
 from tycho.games.star_citizen.store import KeybindStore
 from tycho.games.star_citizen.trade_lookup import trade_lookups
@@ -1157,6 +1158,10 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
             ("items", _Counted(blueprints, journal)),
             ("items", _Counted(OwnedTool(owned, blueprints.blueprint_names), journal)),
             ("mining", _Counted(MiningLookup(WikiApi()), journal)),
+            (
+                "mining",
+                _Counted(ScanSignature(pack.signatures), journal) if pack.signatures else None,
+            ),
             *(("trade", _Counted(lookup, journal)) for lookup in trade_lookups(UexApi())),
             ("settings", settings_tool),
             ("memory", _Counted(MemoryTool(memory), journal)),

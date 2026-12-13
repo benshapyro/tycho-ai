@@ -1,0 +1,216 @@
+# What a mining scan's number means (#691). The scanner shows one number for a cluster of
+# rocks: one rock's number times how many rocks there are (10,620 = 3 x 3,540 = three
+# Beryl rocks). Tycho does the sums in code (games/star_citizen/scan.py) and only ever
+# names an exact match.
+#
+# Kept by hand. Each entry says the patch its number was last checked in and where the
+# number came from. No two entries may share a number. When a patch changes a number,
+# change it here and its patch with it.
+#
+# kind: "ore" is a rock a mining ship breaks; the other three are what the scanner shows
+# for things that aren't ship-mined rocks, which share a number whatever they hold.
+
+most = 20  # the largest cluster the sums try
+
+[[signature]]
+name = "Salvage panels"
+base = 2000
+kind = "salvage"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Hand-mined gems"
+base = 3000
+kind = "hand mining"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Ground-vehicle gems"
+base = 4000
+kind = "ground vehicle mining"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Quantainium"
+base = 3170
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Stileron"
+base = 3185
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Savrilium"
+base = 3200
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Ouratite"
+base = 3370
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Riccite"
+base = 3385
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Lindinium"
+base = 3400
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Beryl"
+base = 3540
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Taranite"
+base = 3555
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Borase"
+base = 3570
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Gold"
+base = 3585
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Bexalite"
+base = 3600
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Laranite"
+base = 3825
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Aslarite"
+base = 3840
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Titanium"
+base = 3855
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Tungsten"
+base = 3870
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Agricium"
+base = 3885
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Torite"
+base = 3900
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Hephaestanite"
+base = 4180
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Tin"
+base = 4195
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Quartz"
+base = 4210
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Corundum"
+base = 4225
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Copper"
+base = 4240
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Silicon"
+base = 4255
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Iron"
+base = 4270
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Aluminium"
+base = 4285
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"
+
+[[signature]]
+name = "Ice"
+base = 4300
+kind = "ore"
+patch = "4.9"
+source = "community mining tables"

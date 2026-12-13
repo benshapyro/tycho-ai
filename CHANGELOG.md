@@ -8,6 +8,9 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 
 ## [Unreleased]
 
+### Added
+- Say the number on a mining scan and Tycho tells you what it is: "what's a 10,620?" gets "10,620 is three Beryl rocks". Tycho says the number back first, so you hear it if it misheard, and it only names an exact match: a number that fits nothing gets "read it again", never a guess, and a number two ores share names both. The numbers are Tycho's own table (from community mining tables, checked in patch 4.9). ([#691](https://github.com/benshapyro/tycho-ai/issues/691))
+
 ## [1.0.0] - 2026-12-09
 
 ### Fixed

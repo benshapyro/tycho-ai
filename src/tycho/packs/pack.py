@@ -12,6 +12,7 @@ plain message (``PackError``). What a pack may hold:
     commands.toml  fast-path commands and sequences (only in a pack with key actions)
     tile.toml      the Tile's accents, by maker
     safety.toml    the safety gate's lists: what asks first, and what a mode switches off
+    signatures.toml  numbers the game shows for a scan, and what each means (#691)
     eval/cases.toml  the pack's own brain eval cases (tools/bench/tycho_eval.py --pack)
 
 The manifest's ``[setup]`` table is what setup says about the game (``onboarding``, #364).
@@ -31,12 +32,13 @@ from importlib.resources.abc import Traversable
 from types import MappingProxyType
 from typing import Literal, cast
 
-from tycho.packs import callouts, onboarding, routes, tiles
+from tycho.packs import callouts, onboarding, routes, signatures, tiles
 from tycho.packs.callouts import Callout
 from tycho.packs.lists import LISTS, LOOSENING, Safety
 from tycho.packs.onboarding import Setup
 from tycho.packs.parts import Registry
 from tycho.packs.routes import Route
+from tycho.packs.signatures import Signatures
 from tycho.packs.tiles import Tile
 
 FORMATS = frozenset({1})
@@ -67,7 +69,7 @@ _CALL_ME = re.compile(r"[\w '.-]{0,40}")
 _SITE = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
 _FILES = frozenset(
     {"pack.toml", "briefing.md", "facts.md", "terms.txt", "commands.toml", "tile.toml"}
-    | {"safety.toml", "eval"}
+    | {"safety.toml", "signatures.toml", "eval"}
 )
 _TOP = frozenset(
     {"id", "name", "version", "format", "mode", "why", "window", "parts", "web", "briefing"}
@@ -138,6 +140,8 @@ class GamePack:
     """What Tycho may say about the game unasked, if the player turns it on (#4)."""
     route: Route | None = None
     """Plotting a route on the game's map by voice (#588): built-in packs only (ADR 3)."""
+    signatures: Signatures | None = None
+    """The numbers the game shows for what's scanned, and what each means (#691)."""
 
 
 def load_pack(folder: Traversable, *, built_in: bool, registry: Registry | None = None) -> GamePack:
@@ -227,6 +231,11 @@ def load_pack(folder: Traversable, *, built_in: bool, registry: Registry | None 
             raise ValueError(f"{where}: callouts follow the game's state: name a game_state part")
         sees = window is not None and parts.game_state is not None
         route = routes.read(manifest.get("route"), where, built_in, sees, registry.places)
+        scanned = (
+            signatures.read(_toml(folder, "signatures.toml"), f"{folder.name}/signatures.toml")
+            if "signatures.toml" in names
+            else None
+        )
     except ValueError as e:
         raise PackError(str(e)) from e
     return GamePack(
@@ -255,6 +264,7 @@ def load_pack(folder: Traversable, *, built_in: bool, registry: Registry | None 
         look=look,
         callouts=told,
         route=route,
+        signatures=scanned,
     )
 
 
