@@ -20,6 +20,7 @@ Code here measures things and may call paid APIs. Product code under `src/` must
 - **Running it:**
   - Run it from a git worktree of the branch under test, never the folder the maintainer runs Tycho from.
   - It needs the game's keybinds and the Anthropic key from Credential Manager. Off the PC (a cloud thread, #262) it reads `--keybinds <file>` from `--export-keybinds` instead, and `ANTHROPIC_API_KEY` / `OPENROUTER_API_KEY` from the environment. Only the eval reads keys from the environment; nothing in `src/` may.
-  - The PC may stop it when memory is low, for example while the game runs. Don't restart it without asking.
+  - It runs 16 jobs side by side by default (`--jobs`, `eval_jobs.py`): each in its own process, so no case shares state with another. A change that adds state shared between cases must keep each job's own, or the jobs disagree with a run of one (`--jobs 1`).
+  - The PC may stop it when memory is low, for example while the game runs: use `--jobs 4` then. Don't restart it without asking.
 - **Results** are appended to `recordings/tycho_eval.results.jsonl`. Compare with the last full run, not a tagged subset.
 - **Traces** of every brain request go to `recordings/tycho_eval.traces.jsonl`, with each case (#282). `traces.py summary --results recordings/tycho_eval.results.jsonl` gives the last run at a glance, and `traces.py diff --run OLD --run NEW` shows what a change did, case by case. It's free: it only reads files.
