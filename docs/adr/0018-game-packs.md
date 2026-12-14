@@ -171,7 +171,7 @@ ADR 8's game-pack layer is settled here: data only, with built-in parts named by
 
 ## Amendment, 13 December 2026: Slay the Spire 2, the second advisor pack
 
-*Status: proposed. The maintainer agreed to the direction on 13 December 2026 (the 1.1 and 1.2 plan, "yes to all", [#642](https://github.com/benshapyro/tycho-ai/issues/642)); this text needs the maintainer's approval in its pull request.*
+*Status: accepted. The maintainer agreed to the direction on 13 December 2026 (the 1.1 and 1.2 plan, "yes to all", [#642](https://github.com/benshapyro/tycho-ai/issues/642)) and approved this text on 14 December 2026 (#772).*
 
 **Context.** The plan names Slay the Spire 2 as the next game, as a coach that presses nothing. Its cards change every few weeks in Early Access, so the brain can't trust what it remembers: it has to read the cards off the screen when the player asks. Looking (ADR 14) needs the game's window, and advisor packs couldn't name one.
 
