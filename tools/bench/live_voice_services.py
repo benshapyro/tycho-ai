@@ -35,6 +35,18 @@ def _key(name: str) -> str:
     return key
 
 
+LOUD = 200
+"""A 16-bit sample over this is sound; GPT-Live streams silent frames all the time."""
+
+
+def _loud(audio: str) -> bool:
+    """Whether a base64 PCM frame has any sound in it, not just the line kept open."""
+    import numpy as np
+
+    samples = np.frombuffer(base64.b64decode(audio), dtype="<i2")
+    return bool(len(samples)) and int(np.abs(samples.astype(np.int32)).max()) > LOUD
+
+
 def _kept(event: dict[str, Any]) -> dict[str, Any]:
     """An event for the record, with any sound cut out."""
     return {
@@ -124,10 +136,11 @@ class GptLive:
                 async for raw in ws:
                     event = json.loads(raw)
                     kind = event.get("type", "")
-                    turn.events.append(_kept(event))
+                    if kind != "session.output_audio.delta":  # one every 0.1 s, even silent
+                        turn.events.append(_kept(event))
                     if kind == "session.started":
                         started.set()
-                    elif kind == "session.output_audio.delta":
+                    elif kind == "session.output_audio.delta" and _loud(event.get("delta", "")):
                         watch.sound()
                         ending.sound()
                     elif kind == "session.delegation.created":
@@ -167,7 +180,7 @@ class GeminiLive:
 
     name = "gemini-live"
 
-    def __init__(self, model: str = "gemini-3.8-live") -> None:
+    def __init__(self, model: str = "gemini-4-live") -> None:
         self.model = model
         self.key = _key("google")
 
@@ -187,6 +200,9 @@ class GeminiLive:
                         {
                             "name": ASK,
                             "description": ASK_HELP,
+                            # gemini-4-live's default, NON_BLOCKING, called Tycho again
+                            # and again for one line (three asks for "drop the gear").
+                            "behavior": "BLOCKING",
                             "parameters": {
                                 "type": "OBJECT",
                                 "properties": {"request": {"type": "STRING"}},
@@ -197,7 +213,7 @@ class GeminiLive:
                 }
             ],
         }
-        client = genai.Client(api_key=self.key)
+        client = genai.Client(api_key=self.key, http_options={"api_version": "v1beta"})
         async with client.aio.live.connect(model=self.model, config=config) as session:
 
             async def listen() -> None:
