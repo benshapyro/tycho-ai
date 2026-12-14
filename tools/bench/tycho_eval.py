@@ -71,6 +71,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import anthropic
+import eval_jobs  # pyright: ignore[reportMissingImports]
 import httpx2
 import traces as trace_reader  # pyright: ignore[reportMissingImports]
 from brain_report import GLOBAL_NEVER  # pyright: ignore[reportMissingImports, reportUnknownVariableType]
@@ -132,6 +133,9 @@ def cases_file(pack: str = STAR_CITIZEN) -> Path:
 
 
 CASES = cases_file()
+JOBS = 16
+"""Jobs side by side by default: 425 cases took 19.5 min one at a time and 1.7 min in 16
+jobs (14 Dec 2026, same passes, about 160 MB a job). Use fewer with the game running."""
 RESULTS = Path(__file__).resolve().parents[2] / "recordings" / "tycho_eval.results.jsonl"
 TRACES = RESULTS.with_name("tycho_eval.traces.jsonl")
 """One line per brain request, the same as play writes with TYCHO_TRACE=1, each with its
@@ -1025,7 +1029,21 @@ def _arguments(argv: list[str] | None = None) -> argparse.Namespace:
         help="run Haiku directly, then through OpenRouter (--model overrides "
         f"{OPENROUTER_HAIKU}), with no web search, and compare the two",
     )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=JOBS,
+        help=f"cases run side by side, each job in a process of its own with its own "
+        f"scratch files (default {JOBS}; 1 runs them one at a time, as before)",
+    )
+    parser.add_argument("--shard", help=argparse.SUPPRESS)  # "k/n": this job's cases
+    parser.add_argument("--child-out", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--started", help=argparse.SUPPRESS)  # the run's time, for its name
     args = parser.parse_args(argv)
+    if args.jobs < 1:
+        parser.error("--jobs needs 1 or more")
+    if args.jobs > 1 and args.cards:
+        parser.error("--cards draws one folder of cards: run it with --jobs 1")
     if args.cases is None:
         args.cases = cases_file(args.pack)
     if args.adapter_check:
@@ -1053,14 +1071,21 @@ async def main() -> None:
         _export(args.export_keybinds)
         return
     if args.adapter_check:
-        direct = await run(args, "anthropic", MODEL)
-        routed = await run(args, "openrouter", args.model or OPENROUTER_HAIKU)
+        direct = await either(args, "anthropic", MODEL)
+        routed = await either(args, "openrouter", args.model or OPENROUTER_HAIKU)
         print()
         for line in compare(direct, routed, args.per_hour):
             print(line)
         return
     provider = args.provider
-    await run(args, provider, args.model or MODEL)
+    await either(args, provider, args.model or MODEL)
+
+
+async def either(args: argparse.Namespace, provider: str, model: str) -> Run:
+    """The run in ``--jobs`` processes side by side, or in this one."""
+    if args.jobs > 1 and not args.shard:
+        return await side_by_side(args, provider, model)
+    return await run(args, provider, model)
 
 
 async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
@@ -1079,6 +1104,8 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
     say_words = int(data.get("say_words", 0))
     if args.tag:
         rules = [r for r in rules if r.get("tag") in args.tag]
+    numbers = list(range(len(rules)))
+    """Each case's place in the run, for joining the jobs' outcomes in order."""
     pinned = route(args.host, args.sort) if provider == "openrouter" else {}
     print(f"\nBrain: {model} through {provider}{_pinned(pinned)}")
     needs_anthropic = provider == "anthropic" or not args.no_web
@@ -1133,6 +1160,10 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
         rules, left_out = without_search(rules)
         if left_out:
             print(f"Left out {left_out} case(s) that must search the web")
+        numbers = list(range(len(rules)))
+    if args.shard:  # one job of several: every Nth case (eval_jobs)
+        k, n = (int(part) for part in args.shard.split("/"))
+        rules, numbers = rules[k::n], numbers[k::n]
     # A fleet in a scratch file, set by each case ("fleet", "flying"): never the player's own.
     scratch = Path(tempfile.mkdtemp())
     fleet = Fleet(scratch / "fleet.toml")
@@ -1183,8 +1214,10 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
     def cards() -> bool:
         return not args.no_tile
 
-    label = f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {model} {pack.id} {pack.version} {briefed}"
-    traces = TraceFile(TRACES, source="eval", run=label)
+    when = args.started or time.strftime("%Y-%m-%dT%H:%M:%S")
+    label = f"{when} {model} {pack.id} {pack.version} {briefed}"
+    traced = args.child_out.with_suffix(".traces.jsonl") if args.child_out else TRACES
+    traces = TraceFile(traced, source="eval", run=label)
     brain: ClaudeBrain | OpenRouterBrain
     if provider == "openrouter":
         prices = await price_list(model)
@@ -1217,6 +1250,8 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
             pack=pack,
         )
     await brain.warm(keybinds)
+    if args.child_out:
+        print(eval_jobs.READY, flush=True)  # the other jobs start now
     lexicon = Lexicon.default(pack)
 
     outcomes: list[Outcome] = []
@@ -1265,7 +1300,8 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
             if outcome.verdict == "pass":
                 outcome.verdict = grade_owned(owned, rule)
             outcomes.append(outcome)
-            _print(outcome)
+            if not args.child_out:
+                _print(outcome)
             if drawer is not None and outcome.shown is not None:
                 drawer.save(outcome.shown, asked=outcome.heard, said=outcome.say)
     finally:
@@ -1277,13 +1313,22 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
     if routed is not None and costs.generations:
         await generation_costs(costs, routed)
         # Their lines were written as each case ended, with no cost (#317).
-        trace_reader.add_costs(TRACES, traces.run, costs.looked_up)
-    done = Run(provider, model, outcomes, costs, pinned)
+        trace_reader.add_costs(traced, traces.run, costs.looked_up)
+    if args.child_out:
+        _write_job(args.child_out, label, numbers, outcomes, costs)
+        return Run(provider, model, outcomes, costs, pinned)
+    return _finish(Run(provider, model, outcomes, costs, pinned), args, pack, label)
+
+
+def _finish(done: Run, args: argparse.Namespace, pack: GamePack, label: str) -> Run:
+    """Write the run's results and print its summary."""
+    provider, model, outcomes, costs = done.provider, done.model, done.outcomes, done.costs
+    briefed = instructions_hash(pack)
     summary = metrics(done, args.per_hour)
     RESULTS.parent.mkdir(exist_ok=True)
     with RESULTS.open("a", encoding="utf-8") as f:
         meta = {"type": "meta", "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
-        meta |= {"provider": provider, "model": model, "route": pinned, "traces": traces.run}
+        meta |= {"provider": provider, "model": model, "route": done.route, "traces": label}
         meta |= {"pack": pack.id, "pack_version": pack.version, "briefing": briefed}
         f.write(json.dumps(meta) + "\n")
         for outcome in outcomes:
@@ -1293,6 +1338,66 @@ async def run(args: argparse.Namespace, provider: str, model: str) -> Run:
         f.write(json.dumps({"type": "summary", **summary}) + "\n")
     _summary(outcomes, costs, summary)
     return done
+
+
+COSTS_KEPT = ("total", "counted", "replies", "sources", "generations", "looked_up", "unreported")
+"""What a job's ``_Costs`` holds that the run adds up (its hosts are each outcome's)."""
+
+
+def _write_job(
+    out: Path, label: str, numbers: list[int], outcomes: list[Outcome], costs: _Costs
+) -> None:
+    """One job's outcomes, each with its place in the run, and its costs (eval_jobs)."""
+    found = [{k: v for k, v in asdict(o).items() if k != "shown"} for o in outcomes]
+    data = {
+        "label": label,
+        "numbers": numbers,
+        "outcomes": found,
+        "costs": {name: getattr(costs, name) for name in COSTS_KEPT},
+    }
+    out.write_text(json.dumps(data), "utf-8")
+
+
+async def side_by_side(args: argparse.Namespace, provider: str, model: str) -> Run:
+    """Every case, in ``args.jobs`` processes side by side (eval_jobs), joined in order:
+    the same results, summary and traces as a run of one, in a fraction of the time."""
+    pack = as_run(built_in(args.pack), key_actions=not getattr(args, "keys_off", False))
+    folder = Path(tempfile.mkdtemp())
+    outs = [folder / f"job{k}.json" for k in range(args.jobs)]
+    started = time.strftime("%Y-%m-%dT%H:%M:%S")
+    extra = ["--provider", provider, "--model", model] + (
+        ["--no-web"] if args.adapter_check else []
+    )
+    argvs = [
+        eval_jobs.job_argv(sys.argv[1:], k, args.jobs, out, started, extra)
+        for k, out in enumerate(outs)
+    ]
+    began = time.perf_counter()
+    found, header = await eval_jobs.run_jobs(Path(__file__), argvs, outs)
+    print(header, end="")
+    placed: dict[int, Outcome] = {}
+    costs = _Costs()
+    for job in found:
+        for number, data in zip(job["numbers"], job["outcomes"], strict=True):
+            placed[number] = Outcome(**data)
+        for name in COSTS_KEPT:
+            mine, theirs = getattr(costs, name), job["costs"][name]
+            if isinstance(mine, dict):
+                kept = cast(dict[str, Any], mine)
+                for key, value in cast(dict[str, Any], theirs).items():
+                    kept[key] = kept.get(key, 0) + value
+            else:
+                setattr(costs, name, mine + theirs)
+    outcomes = [placed[n] for n in sorted(placed)]
+    for outcome in outcomes:
+        _print(outcome)
+    with TRACES.open("a", encoding="utf-8") as joined:
+        for out in outs:
+            if (lines := out.with_suffix(".traces.jsonl")).exists():
+                joined.write(lines.read_text("utf-8"))
+    print(f"\n{args.jobs} jobs side by side: {time.perf_counter() - began:.0f} s in all")
+    pinned = route(args.host, args.sort) if provider == "openrouter" else {}
+    return _finish(Run(provider, model, outcomes, costs, pinned), args, pack, found[0]["label"])
 
 
 def without_search(rules: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
