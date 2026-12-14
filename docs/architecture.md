@@ -47,7 +47,7 @@ Tycho is an AI product, not traditional software with a chatbot added. In practi
 - **Setup is a conversation.** First run finds your mics and controllers, has you say something to check your level, and has you press your push-to-talk button. The settings screen shows the result.
 - **Ask or click, same result.** Every setting can be changed by voice or in the GUI, and both edit the same settings. See [ADR 5](adr/0005-settings-one-schema-three-ways-in.md).
 - **It explains itself.** When something is wrong, such as a silent mic, a missing keybind or a service that's down, Tycho says what and why in plain words, instead of just failing.
-- **It learns where you can see it.** Memory notes, the fleet and owned blueprints work this way today: each is on the Memory page and in a plain file, to review, edit and delete. Learning from misses is planned ([#51](https://github.com/benshapyro/tycho-ai/issues/51)). Nothing is learned in secret.
+- **It learns where you can see it.** Memory notes, the fleet and owned blueprints work this way today: each is on the Memory page and in a plain file, to review, edit and delete. So does learning the player's words ([#51](https://github.com/benshapyro/tycho-ai/issues/51), ADR 14's amendment): when the brain had to work out a wording, or the player said something twice, Tycho offers the phrase on the Commands page and once on the Tile, and learns it only on a yes ("learn that", or Add), into the player's own `commands.toml`. Nothing is learned in secret.
 - **Quality is measured.** Speech, understanding and actions are scored against recorded speech on every change. See section 6.
 
 ## 3. Constraints

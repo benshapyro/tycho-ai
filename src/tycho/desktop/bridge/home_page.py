@@ -16,8 +16,9 @@ class HomePage(State):
         """``listening``: True, False (paused from the tray), or None when no Tycho is
         running behind the window (setup); ``button``: push-to-talk by its name;
         ``exchanges``: the last ones, newest first, each with ``at`` (seconds since
-        1970), ``said``, ``did`` and ``ok``. Home's poll asks without ``button``, so it
-        reads only memory, not settings.toml."""
+        1970), ``said``, ``did`` and ``ok``; ``noticed``: how many phrases Tycho could
+        learn (#51). Home's poll asks without ``button``, so it reads only memory, not
+        settings.toml."""
         name: object = ""
         if button:
             try:
@@ -30,6 +31,7 @@ class HomePage(State):
             "listening": self._listening(),
             "button": name or "",
             "exchanges": [asdict(e) for e in self._recent()],
+            "noticed": len(self._noticed.lessons()) if self._noticed is not None else 0,
         }
 
     def try_it(self, on: object) -> dict[str, object]:

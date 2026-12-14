@@ -44,6 +44,12 @@ def commands_file(pack: str) -> Path:
     return pack_dir(pack) / "commands.toml"
 
 
+def learning_file(pack: str) -> Path:
+    """The phrases Tycho offered to learn and the player turned down (#51), beside
+    their commands: nothing else about how they talk is kept."""
+    return pack_dir(pack) / "learning.toml"
+
+
 def fleet_file(pack: str) -> Path:
     """The player's ships (ADR 15), kept by Tycho and editable by hand."""
     return pack_dir(pack) / "fleet.toml"

@@ -22,6 +22,8 @@ from tests.fakes.fake_setup_pc import FakeSetupPC
 from tycho import credentials, settings, updates
 from tycho.desktop import window
 from tycho.desktop.bridge import Bridge
+from tycho.desktop.commands import Commands
+from tycho.desktop.noticed import Noticed
 from tycho.packs import GamePack
 from tycho.packs.parts import HangarImport
 from tycho.runtime.messages import Result
@@ -84,6 +86,8 @@ class Setup:
         opening: str = "",
         can_quit: bool = False,
         hangar: Callable[[GamePack, Path], HangarImport] | None = None,
+        commands: Commands | None = None,
+        noticed: Noticed | None = None,
     ) -> None:
         self.path = path
         self.quits: list[bool] = []
@@ -111,6 +115,8 @@ class Setup:
             quit_tycho=(lambda: self.quits.append(True)) if can_quit else None,
             choose_file=lambda: r"C:\Users\me\Downloads\ships.csv",
             import_hangar=hangar or _no_hangar,
+            commands=commands,
+            noticed=noticed,
         )
         self.page: Page = browser.new_page()
         self.errors: list[str] = []

@@ -16,7 +16,7 @@ One Tycho process: the voice loop on its own thread (`host.py`), the tray icon o
 - **A second start shows the running Tycho's window.** It uses a named event (`runtime/instance.py`, `OpenRequests`), not a server, and the window is raised once shown.
 - **The History page (#484) reads the kept sessions fresh each time through `history.kept`**, which first deletes what's over 30 days old. A session is named by its start time; the bridge never takes a path. "Delete all" asks with a second click: there's no undo.
 - **The Memory page (#483) lists both memory files' notes and deletes one through `memory.NoteFile`** (tomlkit, comments stay). The fleet and the name beside them are read-only there; they keep their own places in Settings.
-- **The Commands page edits the player's `commands.toml` with tomlkit, so their comments stay.** A change is written only if the file then loads (`CommandMatcher.default`). Added phrases go in `[[phrases]]` entries; never copy a built-in command.
+- **The Commands page edits the player's `commands.toml` with tomlkit, so their comments stay.** A change is written only if the file then loads (`CommandMatcher.default`). Added phrases go in `[[phrases]]` entries; never copy a built-in command. A running Tycho hears a phrase change at once: `noticed.Noticed` reloads the matcher on the voice loop's thread (`Host.run_now`), never from the window's own thread, and the same object is how the page lists what Tycho noticed and says yes or no to it (#51).
 
 - **The page's words follow `docs/voice-and-tone.md`.** The window shows whichever game is chosen, so a label or hint names no game: take the game's name from the bridge's data.
 

@@ -12,6 +12,7 @@ from tycho import games, paths, updater, updates
 from tycho.desktop import setup
 from tycho.desktop.commands import Commands
 from tycho.desktop.keys import KeyCheck
+from tycho.desktop.noticed import Noticed
 from tycho.packs import GamePack
 from tycho.packs.parts import HangarImport
 from tycho.runtime.recent import Exchange
@@ -65,6 +66,7 @@ class State:
         fetch: updater.Fetch = updater.fetch,
         after_exit: updater.AfterExit = updater.after_exit,
         updates_folder: Path | None = None,
+        noticed: Noticed | None = None,
     ) -> None:
         """``apply`` changes a setting in the running Tycho (the live callbacks);
         ``findings`` are the checks ``tycho check`` makes; ``key_check`` tries a key
@@ -83,7 +85,9 @@ class State:
         game's window is in front, so a downloaded update waits (#299); None when Tycho
         can't tell, and it waits too (#752); ``fetch``,
         ``after_exit`` and ``updates_folder`` are the updater's download, the installer
-        to run once Tycho has quit, and where the download goes (stand-ins in tests)."""
+        to run once Tycho has quit, and where the download goes (stand-ins in tests).
+        ``noticed``: what the running Tycho noticed of the player's own words, and the
+        way to have a changed phrase heard at once (#51); None while none is running."""
         self._apply = apply
         self._findings = findings
         self._path = settings_path
@@ -101,6 +105,7 @@ class State:
         self._finish = finish
         self._first_run = first_run
         self._given_commands = commands
+        self._noticed = noticed
         self._restart = restart
         self._quit = quit_tycho
         self._recent = recent

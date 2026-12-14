@@ -22,6 +22,7 @@ from tycho.commands import CommandFileError, CommandMatcher
 from tycho.games.star_citizen.fleet import MAX_SHIPS, Fleet, FleetFileError
 from tycho.games.star_citizen.owned import OwnedBlueprints
 from tycho.history import HistoryFolder
+from tycho.learning.declined import Declined
 from tycho.memory import MemoryFileError, NoteFile
 from tycho.packs import STAR_CITIZEN, built_in
 from tycho.voice.ducking import Ducker
@@ -153,6 +154,13 @@ def test_owned_blueprints_load() -> None:
     owned = OwnedBlueprints(FIXTURES / "main" / "blueprints.toml", lambda: None)
     assert [(o.name, o.got) for o in owned.listed()] == [("FS-9 LMG", datetime.date(2026, 11, 23))]
     assert owned.problem == ""
+
+
+def test_turned_down_phrases_load() -> None:
+    declined = Declined(FIXTURES / "main" / "learning.toml")
+    assert declined.has("cross landing", "request_landing")
+    assert declined.has("miny mode", "mining_mode")
+    assert not declined.has("miny mode", "scan_mode")
 
 
 def test_history_loads() -> None:
@@ -300,6 +308,17 @@ def test_broken_memory_and_blueprints_are_kept(tmp_path: Path) -> None:
     with pytest.raises(OSError, match=r"blueprints\.toml"):
         owned.add("FS-9 LMG")
     assert owned_path.read_text("utf-8") == BROKEN
+
+
+def test_a_broken_list_of_turned_down_phrases_is_kept(tmp_path: Path) -> None:
+    """Taken as empty, never written over: a Not this then lasts while Tycho runs."""
+    path = tmp_path / "learning.toml"
+    path.write_text(BROKEN, "utf-8")
+    declined = Declined(path)
+    assert not declined.has("miny mode", "mining_mode")
+    declined.add("miny mode", "mining_mode")
+    assert declined.has("miny mode", "mining_mode")
+    assert path.read_text("utf-8") == BROKEN
 
 
 @pytest.mark.parametrize(

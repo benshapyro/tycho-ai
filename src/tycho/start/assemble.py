@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from tycho.audio.source import AudioSource
     from tycho.brain.lookups import Lookup
     from tycho.input import FocusCheck, KeySender, Presser
+    from tycho.learning import Learning
     from tycho.runtime import (
         ActionLog,
         Brain,
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
     from tycho.runtime.look import Eyes
     from tycho.runtime.mapports import Clicker, ScreenReader
     from tycho.runtime.plotting import FailedRoute, Plotter
+    from tycho.runtime.ports import Teacher
     from tycho.runtime.switching import GameSwitch
     from tycho.stt.parakeet import ParakeetTranscriber
 
@@ -118,6 +120,21 @@ def load_commands(pack: GamePack) -> CommandMatcher:
     return matcher
 
 
+def learning_for(
+    pack: GamePack, matcher: CommandMatcher, display: Display | None, *, spoken: bool
+) -> Learning | None:
+    """Learning the player's own words for ``pack``'s commands (#51), around the
+    session's ``matcher``; None for a game Tycho presses nothing in. What they accept
+    goes into their commands file, by the Commands page's own checked write."""
+    from tycho import learning
+    from tycho.desktop.commands import Commands
+
+    file = paths.commands_file(pack.id)
+    editor = Commands(file, lambda: None, pack)
+    declined = paths.learning_file(pack.id)
+    return learning.start(matcher, pack, editor, file, declined, display=display, spoken=spoken)
+
+
 def build_session(
     current: Settings,
     bindings: Sequence[Binding],
@@ -142,6 +159,8 @@ def build_session(
     record: FailedRoute | None = None,
     push_to_talk: PushToTalk | None = None,
     pack: GamePack,
+    matcher: CommandMatcher | None = None,
+    teacher: Teacher | None = None,
 ) -> Session:
     """The talking loop, wired the way ``tycho run`` wires it, for ``pack``'s game: its
     commands, words and safety lists, which say whether key actions are off (#191).
@@ -153,14 +172,15 @@ def build_session(
     phrases (``signatures.toml``, #691).
     ``record``: told when a route fails on the map (``TYCHO_ROUTE_RECORD``).
     ``push_to_talk``: the buttons' listener, if the caller keeps it to change them while
-    Tycho runs (#646); otherwise one for ``bindings``."""
+    Tycho runs (#646); otherwise one for ``bindings``. ``matcher``: the commands, if the
+    caller loaded them to share (``learning_for``); ``teacher``: teaching by voice (#51)."""
     from tycho.input import Presser
     from tycho.lexicon import Lexicon
     from tycho.runtime import Session
 
     if game_state is None:
         game_state = game_state_for(pack, store)
-    matcher = load_commands(pack)
+    matcher = matcher or load_commands(pack)
     keybinds = (lambda: store.keybinds) if store is not None else lambda: NO_KEYBINDS
     presser = Presser(sender, focus, game=pack.name)
     called = (lambda: address.name) if address is not None else (lambda: "")
@@ -194,6 +214,7 @@ def build_session(
         eyes=eyes_for(pack, camera, scan_reader),
         looking=current.look_at_screen is True,
         plotter=plotter,
+        teacher=teacher,
     )
 
 

@@ -209,7 +209,7 @@ def test_resolve_reports_no_key() -> None:
 
 def test_no_two_commands_are_confusable() -> None:
     """A fuzzy match could cross between phrases this close, so none may exist."""
-    from tycho.commands.matcher import _MEANING_WORDS  # pyright: ignore[reportPrivateUsage]
+    from tycho.commands.phrases import MEANING_WORDS
     from tycho.text import normalize, similarity
 
     phrases = [(tuple(normalize(p)), c.id) for c in MATCHER.commands for p in c.say]
@@ -218,7 +218,7 @@ def test_no_two_commands_are_confusable() -> None:
         for i, (a, ca) in enumerate(phrases)
         for b, cb in phrases[i + 1 :]
         if ca != cb
-        and _MEANING_WORDS.intersection(a) == _MEANING_WORDS.intersection(b)
+        and MEANING_WORDS.intersection(a) == MEANING_WORDS.intersection(b)
         and similarity("".join(a), "".join(b)) >= 0.85
     ]
     assert not close, close

@@ -16,7 +16,9 @@ from typing import TYPE_CHECKING, Literal
 from tycho import crashes, doctor, paths, settings
 
 if TYPE_CHECKING:
+    from tycho.desktop.noticed import Noticed
     from tycho.desktop.window import AppWindow
+    from tycho.learning import Learning
     from tycho.runtime import Session
     from tycho.runtime.instance import OpenRequests
     from tycho.runtime.recent import Exchange
@@ -60,6 +62,7 @@ def serve_with_tray(
     recent: Callable[[], Sequence[Exchange]] = lambda: [],
     try_it: bool = False,
     switch: GameSwitch | None = None,
+    learning: Learning | None = None,
 ) -> Literal["stopped", "restart", "failed"]:
     """Run the session with Tycho's tray icon (ADR 17): pause, the Tile, the logs, quit.
     Without a tray (it couldn't start), the terminal only, as before; with no terminal
@@ -70,10 +73,12 @@ def serve_with_tray(
     the Start menu's Tycho, with no terminal. ``try_it``: a first run's setup just
     finished, so the window opens at once on setup's Try it (ADR 17). ``switch``
     watches for another game in front (#481): it restarts through the tray's ``Host``,
-    so with no tray it never switches."""
+    so with no tray it never switches. ``learning``: what Tycho noticed of the player's
+    own words, for the Commands page (#51)."""
 
     from tycho.desktop.host import Host
     from tycho.desktop.menu import TrayMenu
+    from tycho.desktop.noticed import Noticed
     from tycho.desktop.tray import TrayIcon
 
     host = Host(serve)
@@ -93,6 +98,7 @@ def serve_with_tray(
         listening=lambda: not session.paused,
         trying=lambda on: _try_it(session, on),
         opening="try_it" if try_it else "",
+        noticed=Noticed(learning, host.run_now) if learning is not None else None,
     )
     host.on_quit = window.close
     host.window_open = lambda: window.is_open
@@ -196,6 +202,7 @@ def app_window(
     listening: Callable[[], bool | None] = lambda: None,
     trying: Callable[[bool], bool] = lambda _on: False,
     opening: str = "",
+    noticed: Noticed | None = None,
 ) -> AppWindow:
     """Tycho's window and its bridge, for the first run and for the tray alike."""
     import dataclasses
@@ -226,6 +233,7 @@ def app_window(
         trying=trying,
         opening=opening,
         game_in_front=game_in_front,
+        noticed=noticed,
     )
     window = AppWindow(bridge)
     return window

@@ -101,7 +101,7 @@ steps = [
    - **`no_focus`:** Star Citizen wasn't the window in front. Tycho presses keys only into the game.
    - **Went to Claude, or nothing happened:** add the player's wording to `say`, so it's matched on the PC, instantly.
    - **`empty` or "too short":** the push-to-talk button was released too soon, or the microphone heard nothing. `tycho check` tests the microphone.
-3. Check the file again, and ask the player to try it after restarting Tycho.
+3. Check the file again, and ask the player to try it after restarting Tycho. (A phrase the player adds themselves needs no restart: in Tycho's window under What to say, or by voice, "when I say wheels out, gear down". Tycho also lists wordings it noticed there, under Tycho noticed.)
 
 ## Their fleet
 

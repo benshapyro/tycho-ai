@@ -48,7 +48,7 @@
       ${fix}
       ${live.listening == null ? "" : `<div class="bar" style="margin-top:0"><h2 class="label">Last said</h2><button class="btn frame" type="button" id="tryIt">Try it</button></div>
         <p class="note">Try it: say something and see what Tycho would do, with nothing sent to the game.</p>
-        <div id="recent">${recentList(live.exchanges)}</div>`}
+        <div id="recent">${recentList(live.exchanges)}</div><div id="noticedLine">${noticedLine(live.noticed)}</div>`}
       <h2 class="label">Checks</h2>
       <div class="bar" style="margin-top:0"><button class="link" type="button" id="showChecks" aria-expanded="${allChecks}">${allChecks ? "Hide the checks" : `Show all ${findings.length} checks`}</button>
         <span class="keyrow"><button class="btn frame" type="button" id="redo">Run setup again</button>${first ? "" : `<button class="btn frame" type="button" id="again">Check again</button>`}</span></div>
@@ -61,6 +61,12 @@
     $("#redo").addEventListener("click", () => { view = "setup"; step = 0; render(); });
     // Setup's own Try it step, a click from Home (#603): before, it was only at setup's end.
     $("#tryIt")?.addEventListener("click", () => { view = "setup"; step = STEPS.indexOf("Try it"); render(); });
+    $("#noticedLine")?.addEventListener("click", (e) => { if (e.target.id === "seeNoticed") { view = "commands"; render(); } });
+  }
+  // Home's pointer to what Tycho could learn (#51); the list itself is on What to say.
+  function noticedLine(n) {
+    if (!n) return "";
+    return `<p class="note">Tycho noticed ${n === 1 ? "something" : `${n} things`} you say that it could make instant. <button class="link" type="button" id="seeNoticed">See ${n === 1 ? "it" : "them"}</button></p>`;
   }
 
   // What the player said and what Tycho did, newest first: from memory, never saved.
@@ -94,6 +100,8 @@
     if (String(live.listening) !== $("#homeState")?.dataset.listening) drawHomeState(live.listening);
     const box = $("#recent");
     if (box) box.innerHTML = recentList(live.exchanges);
+    const line = $("#noticedLine");
+    if (line) line.innerHTML = noticedLine(live.noticed);
   }
 
   /* ---------- setup: the first run, or again from Status (#364) ----------
@@ -795,10 +803,12 @@
   }
 
   /* ---------- commands ---------- */
-  let cmdFilter = "all", cmdQuery = "", cmdOpen = "", cmdData = null;
+  let cmdFilter = "all", cmdQuery = "", cmdOpen = "", cmdData = null, cmdNoticed = { lessons: [], live: false };
   async function commandsView(keepFocus = false) {
     // Typing in the search box filters what was fetched; everything else fetches again.
-    const d = keepFocus && cmdData ? cmdData : (cmdData = await api.commands());
+    const fresh = !(keepFocus && cmdData);
+    const d = fresh ? (cmdData = await api.commands()) : cmdData;
+    if (fresh) cmdNoticed = await api.noticed(); // what Tycho could learn (#51): memory only
     const rows = d.rows;
     if (!rows.length && d.keys_off && !d.problem) {
       // A game Tycho presses nothing in has no commands to list: say what to do instead.
@@ -823,9 +833,10 @@
     const counts = { all: rows.length, nokey: noKey, mine: rows.filter((r) => r.mine.length).length, sequences: rows.filter((r) => r.sequence).length };
     const filters = [["all", "All"], ["nokey", "No key"], ["mine", "Yours"], ["sequences", "Sequences"]];
     page.innerHTML = `<h1>What to say</h1>
-      <p class="lede">What you can say, what it does in the game, and your key for it. Built-in phrases are instant; anything else goes to Claude. Your phrases are saved to <span class="num">${esc(d.file)}</span> and apply when Tycho restarts.</p>
+      <p class="lede">What you can say, what it does in the game, and your key for it. Built-in phrases are instant; anything else goes to the brain. Your phrases are saved to <span class="num">${esc(d.file)}</span> and ${cmdNoticed.live ? "work at once" : "apply when Tycho starts"}.${teachLine(rows)}</p>
       ${d.problem ? `<p class="err">${esc(d.problem)}</p>` : ""}${d.warnings.map((w) => `<p class="warn-line">${esc(w)}</p>`).join("")}
       ${d.keys_off ? `<p class="warn-line">Key actions are off. ${esc(d.keys_off)} These commands press nothing.</p>` : d.game ? "" : `<p class="warn-line">${esc(d.game_name)} wasn't found, so keys can't be shown. Set the game folder in Settings, Advanced.</p>`}
+      ${noticedCard(rows)}
       <div class="toolbar"><input class="input" id="cmdSearch" type="search" placeholder="Search by what you say or what it does" value="${esc(cmdQuery)}" aria-label="Search commands">
         <div class="seg" role="group" aria-label="Show">${filters.map(([k, l]) => `<button type="button" aria-pressed="${cmdFilter === k}" data-filter="${k}">${l} ${counts[k]}</button>`).join("")}</div></div>
       <div class="tablewrap"><table><thead><tr><th>Command</th><th>Say it</th><th>Your key</th><th>Notes</th></tr></thead><tbody>
@@ -834,6 +845,24 @@
       <p class="note" style="margin-top:10px">A phrase you add is taken away from any built-in command that had it. To make a new command or sequence, edit the file (the Tycho agent skill can help).</p>`;
     bindCommands();
     if (keepFocus) { const s = $("#cmdSearch"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+  }
+  // Teaching by voice (#51), with one of this game's own commands as the example.
+  function teachLine(rows) {
+    const known = rows.find((r) => !r.sequence && !r.confirm && r.key && r.said.length);
+    return cmdNoticed.live && known ? ` Or teach Tycho by voice: “when I say <i>your words</i>, ${esc(known.said[0])}”.` : "";
+  }
+  // What Tycho noticed about how the player talks: an offer each, never added without Add.
+  function noticedCard(rows) {
+    const lessons = cmdNoticed.lessons;
+    if (!lessons.length) return "";
+    const label = (l) => (rows.find((r) => r.id === l.command) || {}).label || l.name;
+    const why = (l) => l.how === "rephrase"
+      ? "Tycho missed this, then you said it another way."
+      : `Tycho had to think about it${l.times > 1 ? ` ${l.times} times` : ""}${l.seconds >= 1 ? `: about ${l.seconds} s, not a quarter of one` : ""}.`;
+    return `<div class="card frame" id="noticed"><h3>Tycho noticed</h3>
+      <p>Things you said that Tycho took the slow way to understand. Add one and it's instant from then on, like a built-in phrase. Nothing is added unless you press Add, or say “learn that” straight after one.</p>
+      <ul class="lessons">${lessons.map((l) => `<li><span><b>“${esc(l.phrase)}”</b> <span class="dim">for</span> <b>${esc(label(l))}</b><small>${esc(why(l))}</small></span>
+        <span class="keyrow"><button class="btn frame primary" type="button" data-learn="${esc(l.command)}" data-phrase="${esc(l.phrase)}">Add</button><button class="btn frame" type="button" data-decline="${esc(l.command)}" data-phrase="${esc(l.phrase)}">Not this</button></span></li>`).join("")}</ul></div>`;
   }
   function cmdRow(r) {
     const phrases = r.said.map((p) => `<span>${esc(p)}</span>`).join("") +
@@ -851,6 +880,8 @@
       <td><div class="phr">${phrases}<button class="plus" type="button" data-open="${esc(r.id)}">+ phrase</button></div>${add}</td>
       <td class="key">${key}</td><td>${notes.join(" ")}</td></tr>`;
   }
+  // A running Tycho hears a changed phrase at once (#51); with none running, at its next start.
+  const applies = (r) => r.applies === "now" ? "It works now." : "Applies when Tycho starts.";
   function bindCommands() {
     const s = $("#cmdSearch");
     s.addEventListener("input", () => { cmdQuery = s.value; commandsView(true); });
@@ -865,12 +896,22 @@
       if (!r.ok) { toast(r.problem); return; }
       cmdOpen = "";
       const said = phrase.trim().toLowerCase();
-      toast(r.took_from ? `Added. “${said}” was ${r.took_from.replaceAll("_", " ")}'s; it's this command's now. Applies when Tycho restarts.` : "Added. Applies when Tycho restarts.");
+      toast(r.took_from ? `Added. “${said}” was ${r.took_from.replaceAll("_", " ")}'s; it's this command's now. ${applies(r)}` : `Added. ${applies(r)}`);
       render();
     }));
     page.querySelectorAll("[data-remove-phrase]").forEach((b) => b.addEventListener("click", async () => {
       const r = await api.remove_phrase(b.dataset.removePhrase, b.dataset.phrase);
-      toast(r.ok ? "Removed. Applies when Tycho restarts." : r.problem);
+      toast(r.ok ? `Removed. ${applies(r)}` : r.problem);
+      render();
+    }));
+    page.querySelectorAll("[data-learn]").forEach((b) => b.addEventListener("click", async () => {
+      const r = await api.learn_phrase(b.dataset.learn, b.dataset.phrase);
+      toast(r.ok ? `Added. “${b.dataset.phrase}” is instant now.` : r.problem);
+      render();
+    }));
+    page.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", async () => {
+      const r = await api.decline_phrase(b.dataset.decline, b.dataset.phrase);
+      toast(r.ok ? "Dropped. Tycho won't offer that one again." : r.problem);
       render();
     }));
   }

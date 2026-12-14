@@ -212,3 +212,26 @@ All other terms of the look and the local check stand. Words read off the screen
 
 **Consequences.** `PRIVACY.md` gains a row for the number. A reader boundary already exists (`runtime.mapports.ScreenReader`, with fakes). The scan look needs a PC check at two screen sizes before it ships in a release (#691).
 
+## Amendment, 13 December 2026: learning the player's words
+
+*Status: accepted. The maintainer approved this text on 13 December 2026 ("Approve as written", #770; [#51](https://github.com/benshapyro/tycho-ai/issues/51), the first part: phrases).*
+
+**Context.** Words the built-in phrases don't know go to the brain. That is right the first time and slow every time after: in the maintainer's play sessions of 26 and 27 November, a press by way of the brain took 2.8 seconds at the median and a fast-path press a quarter of a second. Players keep their own wordings ("miny mode"), and the speech model keeps mishearing the same words the same way ("binding mode" for mining mode), so the same wait or the same miss comes back. Players can already add a phrase by hand or in the window (Sequences, above, left "editing them by voice" for later). #51 asks Tycho to offer the phrase itself. That is Tycho proposing a change to what gets pressed at once, and a new file on the PC, so it belongs here.
+
+**Decision.** Tycho may notice a phrase it could learn and offer it, and the player may teach one by voice. Nothing is learned without the player's yes.
+
+- **What it notices.** Only how a request ended, while Tycho runs: the brain pressed exactly one command for words the fast path didn't know, or Tycho missed a few words and the player said them again within 20 seconds in a way that worked. Never from a request that was confirmed, refused, half done or said in Try it; never from news or a question; never from words that lean on the talk before ("do it").
+- **An offer, never a change.** What it noticed is listed in the window, on What to say, with **Add** and **Not this**, and shown once on the Tile the second time it happens. It is never spoken.
+- **Yes is the player's.** **Add** in the window, or "learn that" within a minute. Tycho says what it learned ("Learned. Miny mode now means mining mode."), so a mishearing is heard, and "unlearn that" takes the last one back.
+- **Teaching by voice.** "When I say wheels out, gear down", or "wheels out means gear down". Code decides this, never the brain: the last words must be a phrase the fast path already knows, and the words before them become one more way to say that command.
+- **Never learned by ear.** A phrase for a command that asks first, for travel, or for one the brain may press only when the words name it (the pack's `named` list). A phrase with a word that flips or redirects a command ("up", "off", "front") that the command's own phrases don't have. One with "and", "then" or a negation, one of Tycho's own words, one over five words, one that trails off ("switch to"), one the fast path already hears, or one a slip away from another command's phrase. The player can still write any of these in their file themselves, as before.
+- **The gate is untouched.** A learned phrase is one more way to say a command that exists, and goes through routing, planning and the safety gate like any other. Learning never adds a command, an action or a sequence, and never changes a safety list.
+- **What is kept.** A learned phrase is a `[[phrases]]` entry in the player's `commands.toml`, written by the same checked write as the window's, and works on the next request with no restart. Phrases turned down go in `learning.toml` beside it, so they aren't offered again. What Tycho noticed and the player hasn't answered is in memory only, and gone when Tycho quits. The log records that a phrase was learned and for which command, never the words.
+- **Nothing new leaves the PC.** A learned phrase is one of the player's commands, which the brain's briefing already lists (Privacy, above), from the next start. The turned-down list never leaves the PC.
+
+**Not decided here.** Learning from a correction after a press ("no, the other one"), offering a learned phrase to other players, the player's own eval cases, and the self-healing half of #51 (keybinds after a patch, a damaged speech model) each need their own decision.
+
+**Consequences.**
+- A `learning` package, with its rules pure and tested one by one. A free replay (`tools/bench/learning_report.py`, held by `tests/test_learning_eval.py`) says yes to every offer the pack's eval cases would bring, then routes every case, every fast-path expectation and every line of ordinary speech again: no wrong press.
+- "Learn that", "unlearn that" and their variants become Tycho's own words: a command can't be given them.
+- `PRIVACY.md` and the player's guide say what is kept and how to undo it.

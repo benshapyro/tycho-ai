@@ -18,53 +18,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
+from tycho.commands.phrases import MEANING_WORDS, NEGATIONS, phrase_problem, split, strip_filler
 from tycho.commands.reserved import USES, reserved_for
 from tycho.packs import GamePack, Safety
 from tycho.text import normalize, similarity
-
-_LEADING_FILLER = (
-    ("okay",),
-    ("ok",),
-    ("hey",),
-    ("tycho",),
-    ("please",),
-    ("can", "you"),
-    ("could", "you"),
-    ("would", "you"),
-    ("go", "ahead", "and"),
-    ("lets",),
-    ("let", "us"),
-    ("and",),
-    ("then",),
-)
-_TRAILING_FILLER = (("please",), ("now",), ("thanks",), ("thank", "you"))
-_JOINERS = frozenset({"and", "then"})
-# Any of these anywhere means "not the fast path": "don't target the nearest hostile"
-# must never match "target the nearest hostile". (normalize() turns "don't" into "dont".)
-_NEGATIONS = frozenset(
-    {
-        *("dont", "not", "no", "never", "nope", "cant", "wont", "shouldnt"),
-        *("stop", "cancel", "abort", "belay", "wait", "hold", "undo", "nevermind"),
-    }
-)
-# Words whose difference flips or redirects a command. A fuzzy match must agree on all of them.
-_MEANING_WORDS = frozenset(
-    {
-        *("on", "off", "up", "down", "open", "close", "shut", "lock", "unlock"),
-        "closed",  # "closed doors" is close doors misheard (#358), and must say so
-        *("enter", "exit"),  # in or out of a remote turret (#356)
-        *("raise", "lower", "drop", "deploy", "retract"),
-        *("front", "forward", "back", "rear", "left", "right", "top", "bottom"),
-        *("engines", "engine", "thrusters", "shields", "shield", "weapons", "weapon", "guns"),
-        *("max", "maximum", "full", "more", "reset", "next", "nearest", "closest"),
-        *("min", "minimum", "less", "least"),
-        *("enable", "disable", "engage", "disengage", "activate", "deactivate"),
-        *("coupled", "decoupled", "couple", "decouple", "recouple"),
-        *("1", "2", "3", "4", "5", "one", "two", "three", "four", "five"),
-        *("first", "second", "third", "fourth", "fifth"),
-        "loading",  # cargo loading is not landing
-    }
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +113,7 @@ class CommandMatcher:
         for command in self.commands:
             for phrase in command.say:
                 words = tuple(normalize(phrase))
-                if problem := _phrase_problem(words):
+                if problem := phrase_problem(words):
                     raise ValueError(f"{phrase!r} in {command.id} can never match: {problem}")
                 other = self._exact.setdefault(words, command)
                 if other is not command:
@@ -196,13 +153,20 @@ class CommandMatcher:
     def get(self, command_id: str) -> Command | None:
         return next((c for c in self.commands if c.id == command_id), None)
 
+    def take(self, fresh: CommandMatcher) -> None:
+        """Become ``fresh``, the files read again: the session, the brain and the gate
+        all hold this one matcher, so a new phrase is heard at once, with no restart
+        (#51). On the voice loop's thread only, where every match runs: none ever sees
+        half of each."""
+        vars(self).update(vars(fresh))
+
     def match(self, text: str) -> Match | Defer:
-        words = _strip_filler(normalize(text))
+        words = strip_filler(normalize(text))
         if not words:
             return Defer(text, "empty")
-        if _NEGATIONS.intersection(words):
+        if NEGATIONS.intersection(words):
             return Defer(text, "negation")
-        parts = _split(words)
+        parts = split(words)
         found: list[Command] = []
         weakest = 1.0
         for part in parts:
@@ -217,7 +181,7 @@ class CommandMatcher:
     def _match_part(self, words: tuple[str, ...]) -> tuple[Command, float] | str:
         if (exact := self._exact.get(words)) is not None:
             return exact, 1.0
-        meaning = _MEANING_WORDS.intersection(words)
+        meaning = MEANING_WORDS.intersection(words)
         heard = "".join(words)
         # Each command's best score, whether or not it clears the threshold: a close
         # runner-up makes the winner uncertain even when the runner-up itself is too weak.
@@ -230,7 +194,7 @@ class CommandMatcher:
             longer = max(len(heard), len(joined), 1)
             if 1 - abs(len(heard) - len(joined)) / longer < lowest:
                 continue
-            if _MEANING_WORDS.intersection(phrase) != meaning:
+            if MEANING_WORDS.intersection(phrase) != meaning:
                 continue
             score = similarity(heard, joined)
             if score > best.get(command.id, (-1.0, command))[0]:
@@ -241,47 +205,6 @@ class CommandMatcher:
         if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < self._margin:
             return "ambiguous"
         return ranked[0][1], ranked[0][0]
-
-
-def _phrase_problem(words: tuple[str, ...]) -> str | None:
-    """Why a command phrase could never be matched, or None if it's fine."""
-    if not words:
-        return "it's empty"
-    if _JOINERS.intersection(words):
-        return 'it contains "and" or "then", which split a request into parts'
-    if _NEGATIONS.intersection(words):
-        return "it contains a negation, which always defers"
-    if _strip_filler(list(words)) != words:
-        return "it starts or ends with a filler word, which is stripped"
-    return None
-
-
-def _strip_filler(words: list[str]) -> tuple[str, ...]:
-    changed = True
-    while changed and words:
-        changed = False
-        for filler in _LEADING_FILLER:
-            if tuple(words[: len(filler)]) == filler:
-                words, changed = words[len(filler) :], True
-        for filler in _TRAILING_FILLER:
-            if len(words) > len(filler) and tuple(words[-len(filler) :]) == filler:
-                words, changed = words[: -len(filler)], True
-    return tuple(words)
-
-
-def _split(words: tuple[str, ...]) -> list[tuple[str, ...]]:
-    """Split a chain on "and"/"then". A joiner at the start or end isn't a split."""
-    parts: list[tuple[str, ...]] = []
-    current: list[str] = []
-    for word in words:
-        if word in _JOINERS and current:
-            parts.append(_strip_filler(current))
-            current = []
-        else:
-            current.append(word)
-    if current:
-        parts.append(_strip_filler(current))
-    return [p for p in parts if p]
 
 
 # A commands file is a list of [[command]] and [[sequence]] tables. Entries stay
