@@ -159,6 +159,7 @@ def setting_label(name: str) -> str:
         "duck_game": "Turn the game down while Tycho speaks",
         "duck_level": "Game volume while Tycho speaks",
         "game": "Game",
+        "switch_games": "Switch to the game you're playing",
         "game_root": "Game folder",
         "push_to_talk": "Push-to-talk",
         "push_to_talk_2": "Second push-to-talk",

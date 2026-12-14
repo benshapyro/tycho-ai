@@ -96,7 +96,7 @@ The lists that loosen a check (the last two "built-in only" rows) are trusted on
 - A setting, `game`, holds the pack's id. Default `star-citizen`, so an existing `settings.toml` needs no change. It changes in the app or the file, not by voice, and applies at restart, since keybinds, the briefing and the look-ups are all loaded at start.
 - The app's Settings lists the installed packs. Picking one restarts the voice loop.
 - The player's own files are per pack: `%APPDATA%\tycho\packs\<id>\commands.toml`. Star Citizen keeps reading `%APPDATA%\tycho\commands.toml` (and `fleet.toml`) where they are, so nobody's phrases move.
-- Choosing the pack from the game in front (by `window`) is left for later; it needs care, because a press must never go to the wrong game.
+- Choosing the pack from the game in front (by `window`) is left for later; it needs care, because a press must never go to the wrong game. (Settled by the amendment of 13 December 2026, below.)
 
 ### Versions and the pack's own eval
 
@@ -149,3 +149,22 @@ ADR 8's game-pack layer is settled here: data only, with built-in parts named by
 | 10 | Tell the player when the Tile or the tray stops | #197 |
 | 11 | One fully declared Win32 module | #197 |
 | 12 | An updater the player starts, with a SHA-256 check; winget after signing | #197 (after #9) |
+
+## Amendment, 13 December 2026: switching games by itself
+
+*Status: accepted. The maintainer agreed to the direction on 13 December 2026 (the 1.1 and 1.2 plan, "yes to all", [#481](https://github.com/benshapyro/tycho-ai/issues/481)) and approved this text on 13 December 2026 (#764).*
+
+**Context.** A player with two games has to remember to pick the right one in Settings, and the wrong pack means wrong answers. "Switching packs" above left choosing the pack from the game in front for later, because a press must never reach the wrong game. Advisor packs have no `window`, so there was nothing to look for.
+
+**Decision.** Tycho switches to the game in front by itself:
+
+- **A pack names its game's programs.** `programs` in `pack.toml` lists the game's program names (like `SlayTheSpire2.exe`). A pack with key actions has its `window` as its first program. An advisor pack still has no `window`, so it can name programs without being able to press, look or plot.
+- **Only the name of the program in front.** Once a second, Tycho reads the file name of the program whose window is in front, as the press check already does. It reads nothing else about any program: no list of what's running, no memory, no window contents.
+- **Held, and only while idle.** Another known game in front for 5 seconds switches. Never during a request, a confirmation, a sequence, while Tycho is speaking, or while it's paused. A program that's no game, or the game Tycho is on, starts the count again.
+- **It switches as picking it in Settings does.** The `game` setting is saved and the voice loop starts again, letting go of any key as it stops. Once it's listening, Tycho says "Switched to <game>." once. Tycho's window opens again only if it was open.
+- **A press rule that doesn't change.** A press still needs the running pack's own `window` in front at the moment of the press. The switch never presses anything, and it's not an action: it only changes which game Tycho helps with.
+- **Two games open: the one in front wins.** A game with no pack: nothing happens. A game that didn't start (its folder isn't found, or its setup wasn't finished) goes back to the last game, as #329 does, and isn't switched to by itself again until Tycho starts afresh.
+- **The player can turn it off.** The `switch_games` setting (on by default) is in Settings, Game and controls; off keeps the game chosen there. It changes in the app or the file, not by voice, as `game` does: nothing said changes the game.
+- **Only with the tray.** The restart goes through the tray's host (#295), so a terminal `tycho run` with no tray never switches.
+
+**Consequences.** `GamePack.programs` and the `switch_games` setting. The watch is `runtime/switching.py`, with the program in front as a function it's given, so tests need no Windows. A PC check switches between two games once before a release. Downloadable packs ([#482](https://github.com/benshapyro/tycho-ai/issues/482)) stay out.

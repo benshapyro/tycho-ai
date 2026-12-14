@@ -22,7 +22,8 @@ from tycho.cli.commands import (
 from tycho.cli.window import phrases_command, settings_command
 from tycho.doctor import UNKNOWN_SETTING
 from tycho.settings import Settings, SettingsError
-from tycho.start.run import bind_command, remove_second_command, run_command
+from tycho.start.bind import bind_command, remove_second_command
+from tycho.start.run import run_command
 
 
 def main(argv: list[str] | None = None) -> int:

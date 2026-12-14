@@ -36,7 +36,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "call_me_how_often",
         "callouts",
     ),
-    "Game and controls": ("game", "push_to_talk", "push_to_talk_2", "microphone"),
+    "Game and controls": ("game", "switch_games", "push_to_talk", "push_to_talk_2", "microphone"),
     "Safety": ("key_actions", "confirm_seconds"),
     "Privacy": (
         "memory",
