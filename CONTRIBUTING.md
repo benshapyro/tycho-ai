@@ -35,15 +35,17 @@ uv run pyright
 uv run pytest
 ```
 
-CI runs the same checks on Windows, plus the large-file and private-key checks.
+CI runs the same checks on Windows, plus the large-file and private-key checks and a secret scan of every commit on your branch ([gitleaks](https://github.com/gitleaks/gitleaks), rules in `.gitleaks.toml`). A key you commit and then delete is still in the branch: if the scan finds one, revoke the key first, then rewrite the branch.
 
 Every change goes through a pull request: fork the repository, branch from `main`, push, and open a PR. `main` is protected; the maintainer merges a PR once CI passes and its review has no open blocking finding. An automated Claude review reads each PR, but it can't run on a PR from a fork (GitHub keeps the repository's secrets from fork runs): the maintainer reviews those by hand, or opens a copy of the branch here to get the automated review. Only High findings ([docs/review-severity.md](docs/review-severity.md): a wrong key press, a leaked key, a crash, lost player data) need fixing in your PR; the rest become one issue.
 
 ## What a good pull request has
 
+The pull request template asks for these: what done means, proof it works, and who checked it.
+
 - **A test for new behaviour, and at least one test that fails without your change.**
 - **A changelog line** if players will notice it (below).
-- **One thing.** A fix and an unrelated tidy-up are two pull requests.
+- **One thing,** under about 400 changed lines. A fix and an unrelated tidy-up are two pull requests. Don't build on another pull request that hasn't merged yet.
 - **A note of what you couldn't run** (the eval, a check in the game), so the maintainer knows to.
 
 These checks fail a pull request, and are easy to trip over:

@@ -55,6 +55,7 @@ Write the notes for players, not developers. Assume the reader has never heard o
 - how to install (link the README's Install section; SmartScreen's **More info**, then **Run anyway**, while the installer is unsigned);
 - a **Code signing policy** line linking the README's [Code signing policy](https://github.com/benshapyro/tycho-ai#code-signing-policy) (SignPath Foundation asks that the term appears on each release page);
 - known limits;
+- **How to roll back** (step 6): the previous version's release page, and any player file it can't read once this version has written it, with what to do about it. Say "nothing to undo" when that's so;
 - the SHA-256 line, `SHA-256 of \`TychoSetup-<version>.exe\`: \`<hash>\``, which the `tycho-setup` skill checks against;
 - the unofficial-fan-project notice from `NOTICE`.
 
@@ -68,7 +69,18 @@ Before the release PR, check the open issues labelled `from-review` (`gh issue l
 gh release create v<version> <folder>/TychoSetup-<version>.exe --draft --target <merge commit sha> --title "Tycho <version>" --notes-file notes.md
 ```
 
-Give the maintainer the draft's link, and ask whether to publish.
+Before you ask, check what the previous version makes of this version's files, so the rollback line is true. On the PC, in a worktree of the previous tag, put this version's fixtures in place of its `main` folder and run its upgrade tests:
+
+```
+git worktree add --detach ../tycho-previous v<previous>
+rm -r ../tycho-previous/tests/fixtures/upgrades/main
+cp -r tests/fixtures/upgrades/<version> ../tycho-previous/tests/fixtures/upgrades/main
+cd ../tycho-previous && uv sync --no-group gpu && uv run pytest tests/test_upgrades.py -k main
+```
+
+A test that fails names a file the previous version can't read. An unknown setting is only ignored; a `version` above its `CURRENT_VERSION`, or a value it doesn't know, stops it starting until the player fixes that line. Put each one in the rollback line, then `git worktree remove ../tycho-previous`.
+
+Give the maintainer the draft's link, and ask whether to publish. The ask says how to roll back, in the same words as the notes.
 
 ## 5. Publish, and check
 
@@ -81,3 +93,16 @@ uv run python -c "from tycho import updates; print(updates.latest_release())"
 ```
 
 The last line must print the new version: that's what installed copies of Tycho will see.
+
+## 6. If the release goes wrong: roll back
+
+Only when the maintainer decides to. Two parts: stop offering the bad version, and help players who already have it.
+
+```
+gh release edit v<previous> --latest          # the update check now sees the previous version
+gh release edit v<version> --draft=true        # hides the bad one; its tag stays
+```
+
+Tycho's update check only offers a version newer than the running one, so a player already on the bad version isn't moved back by this. They download `TychoSetup-<previous>.exe` from the previous release's page and run it: it installs over the bad version (same app id), and keys, settings and other player files stay where they are. Tell them anything from the rollback line (above) that they need to fix by hand.
+
+Then fix forward: the fix goes out as a new, higher version (a third-number bump), never by reusing the bad version's number. Delete the bad draft and its tag only once the fixed version is out, and only with the maintainer's OK.
