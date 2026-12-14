@@ -80,7 +80,12 @@ def test_homes_poll_doesnt_read_the_settings_file(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(settings, "load", no_reading)
     bridge = Bridge(listening=lambda: True, latest_release=lambda: None)
-    assert bridge.recent(False) == {"listening": True, "button": "", "exchanges": []}
+    assert bridge.recent(False) == {
+        "listening": True,
+        "button": "",
+        "exchanges": [],
+        "noticed": 0,
+    }
 
 
 # --- setup's Try it (ADR 17) -----------------------------------------------------------

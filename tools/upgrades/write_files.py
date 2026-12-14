@@ -233,6 +233,17 @@ def ducked_file(out: Path) -> None:
     Ducker(Volume(), out / "ducked.json")._save({"StarCitizen.exe": 0.8})  # type: ignore[arg-type]
 
 
+def learning_file(out: Path) -> None:
+    """1.1 on: the phrases Tycho offered to learn that the player turned down (#51)."""
+    try:
+        from tycho.learning.declined import Declined
+    except ImportError:
+        return
+    declined = Declined(out / "learning.toml")
+    declined.add("cross landing", "request_landing")
+    declined.add("Miny mode.", "mining_mode")
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -243,6 +254,7 @@ def main() -> None:
     blueprints_file(out)
     history_file(out)
     ducked_file(out)
+    learning_file(out)
 
 
 if __name__ == "__main__":

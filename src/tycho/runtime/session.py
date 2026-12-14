@@ -66,6 +66,7 @@ from tycho.runtime.ports import (
     GameState,
     RecognitionUnavailable,
     Speaker,
+    Teacher,
     Transcriber,
 )
 from tycho.runtime.pressing import press_all
@@ -79,8 +80,7 @@ log = logging.getLogger(__name__)
 type Job = tuple[threading.Event, bool, Progress, int, Trace, str, str]  # for _plot
 
 
-MIN_CLIP_SECONDS = 0.25
-"""Shorter than this is a slip of the finger, not a command."""
+MIN_CLIP_SECONDS = 0.25  # shorter than this is a slip of the finger, not a command
 
 
 class Session:
@@ -118,9 +118,10 @@ class Session:
         eyes: Eyes | None = None,
         looking: bool = False,
         plotter: Plotter | None = None,
+        teacher: Teacher | None = None,
     ) -> None:
-        """``safety_lists``: the gate's lists (ADR 18). ``eyes``, ``looking``: #31. Routes: #588."""
-        self._eyes, self._looking, self._plotter = eyes, looking, plotter
+        """``safety_lists``: ADR 18's. ``eyes``, ``looking``: #31. Routes: #588. Teaching: #51."""
+        self._eyes, self._looking, self._plotter, self._teacher = eyes, looking, plotter, teacher
         self._safety_lists, self._confirm_seconds = safety_lists, confirm_seconds
         self._tail_seconds, self._tail_pending = tail_seconds, False
         self._audio, self._ptt, self._transcriber = audio, push_to_talk, transcriber
@@ -130,8 +131,7 @@ class Session:
         self._reporter = Reporter(log_transcripts=log_transcripts, action_log=action_log)
         self._voice = Speaking(speaker)
         self._telling = Telling(display, self._voice, feedback)
-        self._told_keys_off = False
-        """Whether this session has said why a press was refused with key actions off."""
+        self._told_keys_off = False  # said, once, why a press was refused with key actions off
         self._brain_warming: asyncio.Task[None] | None = None
         self._conversation = Conversation(clock)
         times = Times(brain_seconds, search_seconds, search_limit, looking_seconds, looking_limit)
@@ -140,11 +140,9 @@ class Session:
         self._asker = Asker(*asks, lately, may, game_state)  # where the player is (#656)
         self._question: Question | None = None
         self._samplerate, self._on_result = samplerate, on_result
-        self._address = address
-        """What to call the player, at the end of a confirm question (#15)."""
+        self._address = address  # what to call the player, ending a confirm question (#15)
         self._display, self._poll_interval, self._clock = display, poll_interval, clock
-        self._sleep = sleep
-        """The wait between a sequence's steps; tests pass one that only records it (#61)."""
+        self._sleep = sleep  # the wait between a sequence's steps (#61)
         self._ids, self._listening, self._pressed_at = itertools.count(1), False, 0.0
         self._current: asyncio.Task[Result] | None = None
         self._cancel = threading.Event()
@@ -348,6 +346,8 @@ class Session:
             self._display.answered()
         said = (request, trace, heard, text)
         job: Job = (cancel, trying, progress, *said)
+        if self._teacher is not None and (aside := self._teacher.heard(text, trying)) is not None:
+            return aside.result(progress, *said)  # a phrase taught or taken back (#51)
         if self._plotter is not None and (place := await self._plotter.wanted(text)) is not None:
             return await self._plot(place, job)
         routed = route(

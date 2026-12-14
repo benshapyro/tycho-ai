@@ -39,6 +39,8 @@ Everything Tycho does, in detail. Start with the [README](../../README.md) to in
   say = ["wheels down", "drop the wheels"]
   ```
   A phrase you add there is taken away from the built-in command that had it. `uv run tycho check` says whether your file loads.
+- **Teach it your words by voice.** Say "when I say wheels out, gear down" (or "wheels out means gear down"), and "wheels out" lowers the gear from then on, at once. The last words must be a command Tycho already knows. Tycho says what it learned; "unlearn that" takes the last one back. No Claude key is needed and nothing is pressed.
+- **Tycho notices, and offers.** When Claude had to work out what you meant, or Tycho missed something and you said it again in a way that worked, your words show under **Tycho noticed** on the What to say page, with **Add** and **Not this**. The second time it happens, the Tile says so once. Say "learn that" within a minute, or press **Add**, and those words skip Claude from then on: about a quarter of a second instead of two or three. Nothing is learned unless you say yes. Tycho never offers or learns new words for a command that asks you to confirm, for travel, or words that could flip a command ("wheels up" for gear down); those you can still add yourself in the file. What you learn is a `[[phrases]]` entry in your `commands.toml`; what you turn down is in `learning.toml` beside it, so it isn't offered again. Both stay on your PC.
 
 ### Optional: give Tycho's actions their own keys
 

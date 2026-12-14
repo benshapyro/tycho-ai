@@ -11,6 +11,7 @@ Install the extra packages these tools need with `uv sync --group bench`.
 | Speech model's graphics memory | `gpu_memory.py` | none |
 | Look-up times (live UEX and Wiki API) | `lookup_times.py` | none |
 | The local game library against the online look-ups (#740) | `library_times.py` | none |
+| What learning the player's words would do (#51) | `learning_report.py` | none |
 | Language model ("brain") | `brain_report.py` | `anthropic`, optionally `cerebras` |
 | Fast router (Jev) | `jev_report.py` | `typesafe` |
 | Voices | `tts/elevenlabs_tts.py`, `tts/kokoro_tts.py`, `tts/design_voices.py` | `elevenlabs` for the ElevenLabs scripts |
@@ -174,3 +175,16 @@ Measured 13 December 2026, patch 4.10.3-LIVE.13165946, 5 rounds, from a cloud co
 | UEX's terminal list | 184 | 22 | 1 | 4 | 1.4 s | 2.3 ms |
 
 Building the copy took 0.7 s (11 pages of the Wiki API's `/api/locations`, four at a time; slowest 1.0 s) and opening it at the next start 1.7 ms. UEX missed Grim HEX, Klescher Rehabilitation Facility, Security Post Kareah and the comm arrays, and named Checkmate "Checkmate Station". Both are free, so the cost per question is $0.
+
+## What learning the player's words would do (#51)
+
+Free: no model, no key, no game. It runs Tycho's own learner, rule book and fast path.
+
+```powershell
+uv run python tools/bench/learning_report.py                        # the pack's eval cases
+uv run python tools/bench/learning_report.py --log tycho.jsonl      # a play session's own log
+```
+
+Without `--log` it plays the pack's eval cases as a player who says yes to every offer: each request for one command that the fast path can't match today is shown to the learner as the brain pressing it, what the learner offers is learned through the real write path, and then every case, every fast-path expectation (`tools/spike/expected.toml`) and every line of ordinary speech is routed again. **Wrong presses after learning** must stay at zero; `tests/test_learning_eval.py` holds that on every push. On 13 December 2026: 428 cases, 27 the slow way, 11 learned, 16 refused by the rules (11 of them sentences over five words), 0 wrong.
+
+With `--log` it replays a session's log (one kept with `keep_transcripts` on) and prints what Tycho would have offered, and how long presses took by way of the brain and on the fast path. On the maintainer's two sessions of 26 and 27 November it finds three: "binding mode" and "miny mode" for mining mode, and "cross landing" for request landing; presses by way of the brain took 2,777 ms at the median, fast-path presses 245 ms.

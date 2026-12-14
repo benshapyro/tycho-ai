@@ -107,6 +107,7 @@ Without an ElevenLabs key, Tycho's replies are shown in its window and it plays 
 ## What it does today
 
 - **Over 90 built-in commands** that run instantly on your PC, through your own keybinds. Add your own phrases and sequences. Ask which key does something ("what's my strafe key?") and it names yours.
+- **Learns the way you talk.** When Claude has to work out your wording, or you had to say something twice, Tycho offers to learn it: say "learn that" and those words are instant from then on. Or teach it: "when I say wheels out, gear down". Only with your yes, and never for anything that asks you to confirm.
 - **Claude for anything said differently,** for multi-step requests ("flight ready and request landing"), and for questions. It takes about 1.3 seconds.
 - **Answers from live data:** ships from the current patch's game files; trade prices, routes, refining and where to buy a ship from UEX; mining, weapons, armor, components and crafting from the Star Citizen Wiki; news and upcoming patches from RSI's sites; and "where is" and "how do I" from the web, with community answers marked as such.
 - **Knows your fleet,** so "which of my ships is best for mining?" is about your ships. Tell it what you own, or import your hangar from a [ccugame.app](https://ccugame.app) export (Settings, Game and controls).
@@ -167,7 +168,7 @@ Your agent does this by running commands on your PC: the same installer and chec
 These are plans, not promises. Each links its issue.
 
 - **Switch to the right game on its own,** from the game that's running ([#481](https://github.com/benshapyro/tycho-ai/issues/481)).
-- **Learns from misses and fixes itself** ([#51](https://github.com/benshapyro/tycho-ai/issues/51)): offers to add phrases you rephrased, and repairs keybinds after a patch, always with your OK.
+- **Fixes itself after a patch** ([#51](https://github.com/benshapyro/tycho-ai/issues/51)): notices when a patch moved your keybinds and offers the repair, always with your OK.
 - **An optional wake word** ([#3](https://github.com/benshapyro/tycho-ai/issues/3)).
 
 ## Principles

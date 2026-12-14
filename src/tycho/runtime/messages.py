@@ -21,6 +21,9 @@ type Status = Literal[
     "failed",  # something broke; the loop carries on
 ]
 
+LEARN = "learn"
+"""How teaching Tycho a phrase shows in the log and the action log (#51): never the words."""
+
 
 class Trace:
     """Times each stage of one request, in milliseconds, from a monotonic clock."""

@@ -212,6 +212,11 @@ td.key { white-space: nowrap; font-family: var(--f-num); }
 .phr span.mine button:hover { color: var(--danger); }
 .plus { border: 1px dashed var(--rule); background: none; color: var(--dim); padding: 0 8px; font-size: 13px; cursor: pointer; }
 .plus:hover { color: var(--acc); border-color: var(--acc-line); }
+/* What Tycho noticed (#51): a phrase, its command, and Add or Not this. */
+#noticed { max-width: 1100px; margin-bottom: 16px; }
+.card ul.lessons { list-style: none; padding: 0; gap: 0; }
+.lessons li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.lessons li small { display: block; color: var(--dim); font-size: 13px; }
 .addp { display: flex; gap: 6px; margin-top: 6px; }
 .addp .input { padding: 4px 8px; font-size: 13px; flex: 1 1 200px; }
 /* Setup's steps (#364): the pack's lists, what to say first, what leaves the PC. */

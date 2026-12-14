@@ -40,6 +40,7 @@ from tycho.runtime import AlreadyRunning, RecognitionUnavailable, Result, Sessio
 from tycho.runtime.conversation import FOLLOW_UP_SECONDS
 from tycho.runtime.look import Eyes
 from tycho.runtime.plotting import Plotter
+from tycho.runtime.ports import Teacher
 from tycho.runtime.pressing import SAID_DURING_TRY_IT, TRYING_IN_GAME
 from tycho.runtime.speaking import CHECKING, FILLERS, KEEP_CHARACTERS
 from tycho.situation import Logged
@@ -129,6 +130,8 @@ def rig(
     looking: bool = False,
     plotter: Plotter | None = None,
     players: list[frozenset[Code]] | None = None,
+    teacher: Teacher | None = None,
+    watch: Callable[[Result], None] | None = None,
 ) -> Rig:
     audio, feedback = FakeAudioSource(RATE), FakeFeedback()
     keys = FakeKeySender(players=players or [])
@@ -161,7 +164,7 @@ def rig(
         speaker=speaker,
         samplerate=RATE,
         log_transcripts=log_transcripts,
-        on_result=results.append,
+        on_result=lambda result: (results.append(result), watch and watch(result))[0],
         poll_interval=0.001,
         clock=clock,
         address=address,
@@ -171,6 +174,7 @@ def rig(
         eyes=eyes,
         looking=looking,
         plotter=plotter,
+        teacher=teacher,
     )
     return Rig(session, audio, keys, feedback, transcriber, results, actions, waits)
 

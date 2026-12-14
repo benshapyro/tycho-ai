@@ -92,14 +92,22 @@ SAY_AGAIN_WORDS = frozenset(
 """Asking to hear Tycho's last line again (#222, #226), Tile on or off. It's replayed
 word for word, without asking the brain. Whole utterances only, and no command may use
 them as phrases."""
+LEARN_WORDS = frozenset(
+    {"learn that", "learn it", "learn that one", "learn that phrase", "make that instant"}
+)
+"""Saying yes to the phrase Tycho just offered to learn (#51). Whole utterances only,
+and no command may use them as phrases."""
+UNLEARN_WORDS = frozenset({"unlearn that", "unlearn it", "unlearn that phrase"})
+"""Taking back the phrase Tycho learned last (#51)."""
 
 
-type Use = Literal["say_again", "question", "tile"]
+type Use = Literal["say_again", "question", "tile", "learning"]
 
 USES: dict[Use, str] = {
     "say_again": "hearing Tycho's last line again",
     "question": "answering Tycho's confirm questions",
     "tile": "the Tile",
+    "learning": "teaching Tycho your words",
 }
 """What each kind of the session's words is for, in plain words."""
 
@@ -127,4 +135,6 @@ def _use(said: str) -> Use | None:
         return "question"
     if any(said in words for words in TILE_WORDS.values()):
         return "tile"
+    if said in LEARN_WORDS | UNLEARN_WORDS:
+        return "learning"
     return None
