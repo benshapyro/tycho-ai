@@ -1,5 +1,6 @@
 """The ``tycho`` command (ADR 11): the parser and which command runs. The commands are in
-``cli.commands``; ``tycho run`` is ``tycho.start``. Only ``__main__`` and the packaged
+``cli.commands`` and ``cli.window`` (what the window does, for an agent: #196); ``tycho
+run`` is ``tycho.start``. Only ``__main__`` and the packaged
 app import this (ADR 19).
 """
 
@@ -18,6 +19,7 @@ from tycho.cli.commands import (
     model_command,
     sounds_command,
 )
+from tycho.cli.window import phrases_command, settings_command
 from tycho.doctor import UNKNOWN_SETTING
 from tycho.settings import Settings, SettingsError
 from tycho.start.run import bind_command, remove_second_command, run_command
@@ -87,6 +89,22 @@ def build_parser() -> argparse.ArgumentParser:
     key = commands.add_parser("key", help="store, check or remove an API key")
     key.add_argument("action", choices=["set", "check", "delete"])
     key.add_argument("name", choices=credentials.PRODUCT)
+    for_agents = "print the answer as JSON, for scripts and agents"
+    change = commands.add_parser(
+        "settings", help="see a setting, or change one, as the window does"
+    )
+    change.add_argument("action", choices=["get", "set"])
+    change.add_argument("name", nargs="?", help="the setting; none lists them all")
+    change.add_argument("value", nargs="*", help="its new value: on, off, a number, 40%%, a choice")
+    change.add_argument("--json", action="store_true", help=for_agents)
+    phrases = commands.add_parser("phrases", help="what you can say, and your own phrases for it")
+    phrases.add_argument("action", choices=["list", "add", "remove"])
+    phrases.add_argument(
+        "words",
+        nargs="*",
+        help="list: words to look for; add, remove: the command, then the phrase",
+    )
+    phrases.add_argument("--json", action="store_true", help=for_agents)
     return parser
 
 
@@ -114,6 +132,10 @@ def _dispatch(args: argparse.Namespace, current: Settings) -> int:
             return fleet_import_command(current, args.file, yes=args.yes)
         case "key":
             return credentials.main([args.action, args.name])
+        case "settings":
+            return settings_command(args.action, args.name, args.value, as_json=args.json)
+        case "phrases":
+            return phrases_command(args.action, args.words, as_json=args.json)
         case _:
             return run_command(
                 current,

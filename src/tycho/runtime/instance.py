@@ -7,6 +7,7 @@ the first. Nothing listens on the network.
 
 import ctypes
 import logging
+import sys
 import threading
 from collections.abc import Callable
 from ctypes import wintypes
@@ -21,6 +22,7 @@ DEFAULT_NAME = r"Local\tycho-ai"
 OPEN_NAME = r"Local\tycho-ai-open"
 """Set by a second start: "show your window"."""
 _EVENT_MODIFY_STATE = 0x0002
+_SYNCHRONIZE = 0x00100000
 _WAIT_OBJECT_0 = 0
 _INFINITE = 0xFFFFFFFF
 _ASFW_ANY = 0xFFFFFFFF  # ASFW_ANY, (DWORD)-1
@@ -62,6 +64,18 @@ class SingleInstance:
         if self._handle is not None:
             win32.kernel32().CloseHandle(self._handle)
             self._handle = None
+
+
+def running(name: str = DEFAULT_NAME) -> bool:
+    """Whether a Tycho is running now: it holds the mutex. Only looks, so it never
+    stops one starting. False where there's no Windows to ask (the tests)."""
+    if sys.platform != "win32":
+        return False
+    handle = win32.kernel32().OpenMutexW(_SYNCHRONIZE, False, name)
+    if not handle:
+        return False
+    win32.kernel32().CloseHandle(handle)
+    return True
 
 
 def ask_to_open(name: str = OPEN_NAME) -> bool:

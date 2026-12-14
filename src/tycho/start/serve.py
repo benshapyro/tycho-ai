@@ -1,5 +1,6 @@
 """Running the session until it's stopped, rereading the keybinds as the player changes
-them in game. Out of ``app.py`` (#398)."""
+them in game, and the settings and commands files as they change outside Tycho (#196).
+Out of ``app.py`` (#398)."""
 
 import asyncio
 import logging
@@ -12,6 +13,7 @@ from tycho.packs import GameKeys
 if TYPE_CHECKING:
     from tycho.runtime import Session
     from tycho.runtime.callouts import Callouts
+    from tycho.start.outside import Outside
 
 log = logging.getLogger("tycho")
 
@@ -24,9 +26,11 @@ async def serve(
     store: GameKeys | None,
     stop: asyncio.Event | None = None,
     callouts: Callouts | None = None,
+    outside: Outside | None = None,
 ) -> None:
     """Run the session until ``stop``, Ctrl+C, or the console window closing. ``store``
-    is reread now and then, if the pack has keybinds. ``callouts`` watch beside it (#4)."""
+    is reread now and then, if the pack has keybinds. ``callouts`` watch beside it (#4),
+    and ``outside`` takes up a settings or commands file changed outside Tycho (#196)."""
     from tycho.runtime.console import CloseGuard
 
     stop = stop or asyncio.Event()
@@ -35,6 +39,7 @@ async def serve(
         _refresh_keybinds(store, session.warm_brain) if store is not None else stop.wait()
     )
     watching = asyncio.create_task(callouts.run() if callouts is not None else stop.wait())
+    looking = asyncio.create_task(outside.run() if outside is not None else stop.wait())
 
     def request_stop() -> None:
         loop.call_soon_threadsafe(stop.set)
@@ -44,9 +49,9 @@ async def serve(
         try:
             await session.run(stop)
         finally:
-            for task in (refresher, watching):
+            for task in (refresher, watching, looking):
                 task.cancel()
-            await asyncio.gather(refresher, watching, return_exceptions=True)
+            await asyncio.gather(refresher, watching, looking, return_exceptions=True)
 
 
 async def _refresh_keybinds(store: GameKeys, changed: Callable[[], None]) -> None:

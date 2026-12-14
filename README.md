@@ -155,7 +155,7 @@ On older versions of Claude Code, that's `/plugin marketplace add benshapyro/tyc
 
 **Codex and others that read `~/.agents/skills`:** copy the folders in [plugins/tycho/skills](plugins/tycho/skills) there.
 
-The skills are [tycho-setup](plugins/tycho/skills/tycho-setup/SKILL.md) (install, keys, button, downloads, first run) and [tycho-commands](plugins/tycho/skills/tycho-commands/SKILL.md) (your own phrases and sequences, and why Tycho didn't understand something). For the agent, `tycho check --json` lists what's left to do, `tycho model download` gets the speech model, and `tycho actions <words>` finds the game's action names.
+The skills are [tycho-setup](plugins/tycho/skills/tycho-setup/SKILL.md) (install, keys, button, downloads, first run) and [tycho-commands](plugins/tycho/skills/tycho-commands/SKILL.md) (your own phrases and sequences, and why Tycho didn't understand something). For the agent, `tycho check --json` lists what's left to do, `tycho model download` gets the speech model, `tycho actions <words>` finds the game's action names, `tycho settings get` and `set` read and change a setting, and `tycho phrases add` gives a command one more way to say it. They make the same checks as Tycho's window, and a safeguard or privacy choice only goes down or off that way: turning one on stays yours, in the window.
 
 Your agent does this by running commands on your PC: the same installer and checks you would run yourself. Read what it proposes before you approve it.
 
