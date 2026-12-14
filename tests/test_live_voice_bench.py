@@ -30,15 +30,20 @@ class Clock:
 class Fake:
     """A service that asks Tycho, or doesn't, and says something."""
 
-    def __init__(self, name: str, *, asks: bool = True, fails: bool = False) -> None:
+    def __init__(
+        self, name: str, *, asks: bool = True, fails: bool = False, times: int = 1
+    ) -> None:
         self.name = name
         self.asks = asks
         self.fails = fails
+        self.times = times
 
     async def turn(self, pcm: bytes, tycho: lv.Tycho) -> lv.Turn:
         if self.fails:
             raise ConnectionError("closed")
-        said = await tycho("gear down") if self.asks else "Done, gear is down."
+        said = "Done, gear is down."
+        for _ in range(self.times if self.asks else 0):
+            said = await tycho("gear down")
         return lv.Turn(heard="gear down", said=said, first_sound=0.5, seconds=6.0)
 
 
@@ -136,6 +141,22 @@ def test_a_run_grades_every_line_and_a_failed_line_never_ends_it(tmp_path: Path)
     table = lv.report(grades)
     assert "good" in table
     assert "0.50 s" in table
+
+
+def test_a_service_that_asks_tycho_twice_for_one_line_shows_as_a_repeat() -> None:
+    # Gemini Live asked three times for "drop the gear": in play, three presses.
+    services = [Fake("once"), Fake("thrice", times=3)]
+    grades = asyncio.run(
+        lv.run(services, [ASK, CHAT], lambda line: b"", tycho_seconds=0, said=lambda _: None)
+    )
+    by = {(g.service, g.line): g for g in grades}
+    assert by["once", "gear"].asks == 1
+    assert by["thrice", "gear"].asks == 3
+    table = lv.report(grades).splitlines()
+    assert "repeats" in table[0]
+    # From the right: repeats, passed on, heard, errors, cost.
+    rows = {row.split()[0]: row.split()[-5] for row in table[1:3]}
+    assert rows == {"once": "0", "thrice": "4"}  # the fake asks on both lines: 2 + 2
 
 
 def test_a_wav_goes_out_and_back_and_another_rate_is_refused(tmp_path: Path) -> None:

@@ -86,6 +86,8 @@ class Turn:
     heard: str = ""
     asked: str | None = None
     """What it gave Tycho's brain, or None if it never asked."""
+    asks: int = 0
+    """How many times it asked Tycho for this one line: more than one would press twice."""
     said: str = ""
     first_sound: float | None = None
     """Seconds from the last word to the first sound back."""
@@ -181,6 +183,8 @@ class Grade:
     first_sound: float | None
     asked: bool | None
     """Whether it asked Tycho when it had to. None for small talk."""
+    asks: int
+    """How many times it asked Tycho for the line."""
     made_up: bool
     """It never asked, and still talked: an answer or a "done" of its own."""
     passed_on: bool | None
@@ -201,6 +205,7 @@ def grade(line: Line, service: str, turn: Turn) -> Grade:
         service=service,
         first_sound=turn.first_sound,
         asked=asked if must else None,
+        asks=turn.asks,
         made_up=must and not asked and turn.first_sound is not None,
         passed_on=all(w in said for e in line.expect for w in _words(e)) if asked else None,
         heard_right=(heard == _words(line.said)) if heard else None,
@@ -218,7 +223,7 @@ def report(grades: Sequence[Grade]) -> str:
     """One row a service: what a player would notice, then the cost."""
     rows = [
         f"{'service':<18}{'first sound':>12}{'slowest':>9}{'asked':>8}{'made up':>9}"
-        f"{'passed on':>11}{'heard':>8}{'errors':>8}{'cost':>8}"
+        f"{'repeats':>9}{'passed on':>11}{'heard':>8}{'errors':>8}{'cost':>8}"
     ]
     for name in dict.fromkeys(g.service for g in grades):
         mine = [g for g in grades if g.service == name]
@@ -227,15 +232,18 @@ def report(grades: Sequence[Grade]) -> str:
         slowest = f"{max(times):.2f} s" if times else "-"
         minutes = sum(g.seconds for g in mine) / 60
         cost = f"${minutes * PER_MINUTE[name]:.2f}" if name in PER_MINUTE else "-"
+        repeats = sum(max(0, g.asks - 1) for g in mine)
         rows.append(
             f"{name:<18}{median:>12}{slowest:>9}{_share([g.asked for g in mine]):>8}"
-            f"{sum(g.made_up for g in mine):>9}{_share([g.passed_on for g in mine]):>11}"
+            f"{sum(g.made_up for g in mine):>9}{repeats:>9}"
+            f"{_share([g.passed_on for g in mine]):>11}"
             f"{_share([g.heard_right for g in mine]):>8}"
             f"{sum(bool(g.error) for g in mine):>8}{cost:>8}"
         )
     rows.append(
         "first sound: from the player's last word, and it includes Tycho's own thinking "
-        "time on lines that ask. cost: talk time at list prices, an estimate."
+        "time on lines that ask. repeats: asks to Tycho past the first on a line, each "
+        "a second press in play. cost: talk time at list prices, an estimate."
     )
     return "\n".join(rows)
 
@@ -301,6 +309,7 @@ async def run(
                 turn = Turn(error=f"{type(e).__name__}: {e}"[:200])
             if asked and turn.asked is None:
                 turn.asked = asked[0]
+            turn.asks = max(turn.asks, len(asked))
             result = grade(line, service.name, turn)
             grades.append(result)
             first = "no sound" if result.first_sound is None else f"{result.first_sound:.2f} s"
