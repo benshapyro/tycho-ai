@@ -21,6 +21,7 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 - Updating takes one click: when a newer Tycho is out, Settings, Updates has **Download and install**. Tycho downloads the installer from its GitHub release, checks it's exactly the file listed there, then closes and opens the installer, which keeps your settings and keys. It only happens when you press it, it waits while the game is in front, and **See what's new** still opens the release page. To get this version itself, install it from the release page as before: the button is there for the versions after it. ([#299](https://github.com/benshapyro/tycho-ai/issues/299))
 
 ### Changed
+- Switching games, or restarting Tycho from its window, no longer loads the speech model again: Tycho keeps the one it loaded when it started, so it's listening again in a second or two instead of about 17 seconds. It loads again only if you change where speech recognition runs. ([#781](https://github.com/benshapyro/tycho-ai/pull/781))
 - A phrase you add or remove on the What to say page works on your very next request. Before, it applied the next time Tycho started. ([#51](https://github.com/benshapyro/tycho-ai/issues/51))
 
 ### Fixed

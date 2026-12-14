@@ -107,6 +107,30 @@ def load_transcriber(
     return transcriber
 
 
+class SpeechModel:
+    """The speech model, loaded at the first start and kept for every start after it in
+    the same Tycho: a game switch (#481) or a restart from the window (#295). Loading it
+    took 13.7 to 15.9 s of a 16.8 s start on the maintainer's PC (26 and 27 Nov 2026), and
+    a restart used to pay it again. It loads again only when ``transcription_device``
+    changes; the transcriber handles a graphics card that fails mid-session itself."""
+
+    def __init__(
+        self, load: Callable[[Settings, Callable[[str], None] | None], Transcriber] | None = None
+    ) -> None:
+        self._load = load or load_transcriber
+        self._kept: tuple[str, Transcriber] | None = None
+
+    def get(self, current: Settings, doing: Callable[[str], None] | None = None) -> Transcriber:
+        setting = current.transcription_device
+        if self._kept is not None and self._kept[0] == setting:
+            log.info("Speech model kept from the last start")
+            return self._kept[1]
+        self._kept = None  # let go of the old one first: two copies never sit in memory
+        transcriber = self._load(current, doing)
+        self._kept = (setting, transcriber)
+        return transcriber
+
+
 def load_commands(pack: GamePack) -> CommandMatcher:
     """The game's built-in commands plus the player's own file for that game. A broken
     file is reported and skipped, so a typo never stops Tycho starting."""
