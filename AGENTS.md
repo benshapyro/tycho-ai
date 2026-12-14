@@ -92,9 +92,9 @@ They're in `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and othe
 ## Reviews
 
 - The Claude review (`.github/workflows/claude-code-review.yml`) runs on Opus when a PR is opened or marked ready, and again when the `claude-review` label is added. It reads the whole PR and checks each finding. Its summary lists what it read and anything it couldn't do: a review with a "Couldn't:" line, or a "denied tools" warning on the run, is incomplete, not clean.
-- **Fix in the PR only what's blocking:** it breaks a player's normal path, a safety rule, security or keys. Everything else becomes a GitHub issue labelled `from-review`, cleared before the next release. Nothing reaches players before a release.
+- **Fix in the PR only High findings**, as [docs/review-severity.md](docs/review-severity.md) defines them: a wrong key press, a key or secret leak, a crash or a dead normal path, lost player data, a privacy or licence break. Medium and Low go into **one** GitHub issue per PR, labelled `from-review`, on the current milestone; a trivial Low may be dropped. Open Mediums are cleared before the next release. Nothing reaches players before a release.
 - **One push for all of a review's fixes**, then add `claude-review` only if the fixes were substantial. Each review costs about $1.50-2; reviewing every push cost $10+ on one PR.
-- Unresolved review threads block the merge. The review resolves its own threads once the code fixes them; otherwise the maintainer resolves them.
+- Unresolved review threads block the merge. The review resolves its own threads once the code fixes them. Otherwise resolve one only after you fixed it or filed it, with a reply linking the fix commit or the issue.
 - For a large change, also run an independent review before merging.
 
 ## Conventions

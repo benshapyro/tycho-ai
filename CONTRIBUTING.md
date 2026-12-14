@@ -37,7 +37,7 @@ uv run pytest
 
 CI runs the same checks on Windows, plus the large-file and private-key checks.
 
-Every change goes through a pull request: fork the repository, branch from `main`, push, and open a PR. `main` is protected; the maintainer merges a PR once CI passes and its review has no open blocking finding. An automated Claude review reads each PR, but it can't run on a PR from a fork (GitHub keeps the repository's secrets from fork runs): the maintainer reviews those by hand, or opens a copy of the branch here to get the automated review. Only blocking findings (a player's normal path, safety, security, keys) need fixing in your PR; the rest become issues.
+Every change goes through a pull request: fork the repository, branch from `main`, push, and open a PR. `main` is protected; the maintainer merges a PR once CI passes and its review has no open blocking finding. An automated Claude review reads each PR, but it can't run on a PR from a fork (GitHub keeps the repository's secrets from fork runs): the maintainer reviews those by hand, or opens a copy of the branch here to get the automated review. Only High findings ([docs/review-severity.md](docs/review-severity.md): a wrong key press, a leaked key, a crash, lost player data) need fixing in your PR; the rest become one issue.
 
 ## What a good pull request has
 
