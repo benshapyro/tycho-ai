@@ -207,3 +207,14 @@ uv run --with websockets --with google-genai python tools/bench/live_voice.py
 - **Paid.** `--make-audio` speaks the lines once with the ElevenLabs key Tycho already has (about 600 characters). A full run is two to three minutes of talk a service: under 50 cents for all three at list prices. Try one line with `--only` first.
 - **ElevenLabs needs an agent** made once in the maintainer's account: the instructions in `live_voice.INSTRUCTIONS`, George's voice, PCM at 16 kHz in and out, and one client tool `ask_tycho` with a text parameter `request` that waits for its answer. Pass its id with `--elevenlabs-agent`. An agent's own model can't be Tycho's brain: ElevenLabs calls a custom model at a web address, and Tycho's brain runs on the player's PC.
 - **The lines are spoken by a voice model**, not a person at a microphone in a noisy room. The second step, once one service is ahead, is the maintainer talking to it.
+
+### Talking to one yourself
+
+`live_talk.py` is the second step: the maintainer at his own microphone, talking to one service, with Tycho's real path behind it (the game's words, the built-in phrases, the brain the settings pick with its look-ups, then the session's own planning and safety gate). Nothing is pressed: what Tycho would have pressed is printed. Wear headphones, or the service hears itself.
+
+```
+uv run --with websockets python tools/bench/live_talk.py gpt-live
+uv run --with websockets python tools/bench/live_talk.py elevenlabs-agent --elevenlabs-agent AGENT_ID
+```
+
+It ends by itself after `--minutes` (10 by default), or on Ctrl+C. Paid: the service by the minute and the brain as in play; ten minutes is under a dollar. The talk loops (`converse` in `live_voice_services.py`) follow the adapters that ran on 14 December 2026, but the microphone and headphone part has not been run yet.

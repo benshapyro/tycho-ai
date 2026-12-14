@@ -64,6 +64,63 @@ async def speak(text: str) -> bytes:
         return response.content
 
 
+class Sound:
+    """The microphone and the headphones for a talk (``live_talk.py``), at one rate."""
+
+    def __init__(self, rate: int) -> None:
+        import threading
+
+        import sounddevice as sd
+
+        self.rate = rate
+        self._loop = asyncio.get_running_loop()
+        self._heard: asyncio.Queue[bytes] = asyncio.Queue()
+        self._out = bytearray()
+        self._lock = threading.Lock()
+        block = rate // 10
+        self._mic = sd.RawInputStream(
+            samplerate=rate, channels=1, dtype="int16", blocksize=block, callback=self._record
+        )
+        self._speaker = sd.RawOutputStream(
+            samplerate=rate, channels=1, dtype="int16", blocksize=block, callback=self._fill
+        )
+
+    def _record(self, data: Any, frames: int, when: Any, status: Any) -> None:
+        self._loop.call_soon_threadsafe(self._heard.put_nowait, bytes(data))
+
+    def _fill(self, out: Any, frames: int, when: Any, status: Any) -> None:
+        with self._lock:
+            chunk = bytes(self._out[: len(out)])
+            del self._out[: len(out)]
+        out[: len(chunk)] = chunk
+        out[len(chunk) :] = bytes(len(out) - len(chunk))
+
+    def __enter__(self) -> Sound:
+        self._mic.start()
+        self._speaker.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._mic.stop()
+        self._speaker.stop()
+        self._mic.close()
+        self._speaker.close()
+
+    async def chunks(self):
+        """The microphone, a tenth of a second at a time, for as long as the talk runs."""
+        while True:
+            yield await self._heard.get()
+
+    def play(self, pcm: bytes) -> None:
+        with self._lock:
+            self._out.extend(pcm)
+
+    def hush(self) -> None:
+        """Drop what hasn't been played yet: the player talked over it."""
+        with self._lock:
+            self._out.clear()
+
+
 class _Ending:
     """Ends a turn once an answer has begun and then gone quiet."""
 
@@ -90,6 +147,17 @@ class GptLive:
         self.model = model
         self.key = _key("openai")
 
+    def _session(self) -> dict[str, Any]:
+        return {
+            "model": self.model,
+            "instructions": INSTRUCTIONS,
+            "audio": {
+                "format": {"type": "audio/pcm", "rate": RATE},
+                "output": {"voice": "marin"},
+            },
+            "delegation": {"type": "client"},
+        }
+
     async def turn(self, pcm: bytes, tycho: Tycho) -> Turn:
         import websockets
 
@@ -97,22 +165,7 @@ class GptLive:
         headers = {"Authorization": f"Bearer {self.key}"}
         url = "wss://api.openai.com/v1/live/sessions"
         async with websockets.connect(url, additional_headers=headers) as ws:
-            await ws.send(
-                json.dumps(
-                    {
-                        "type": "session.start",
-                        "session": {
-                            "model": self.model,
-                            "instructions": INSTRUCTIONS,
-                            "audio": {
-                                "format": {"type": "audio/pcm", "rate": RATE},
-                                "output": {"voice": "marin"},
-                            },
-                            "delegation": {"type": "client"},
-                        },
-                    }
-                )
-            )
+            await ws.send(json.dumps({"type": "session.start", "session": self._session()}))
 
             async def answer(delegation: str) -> None:
                 ending.busy += 1
@@ -173,6 +226,70 @@ class GptLive:
             finally:
                 listener.cancel()
         return watch.close(turn)
+
+    async def converse(self, tycho: Any, said: Any) -> None:
+        """Talk until cancelled. The player's words reach Tycho as GPT-Live heard them."""
+        import websockets
+
+        headers = {"Authorization": f"Bearer {self.key}"}
+        url = "wss://api.openai.com/v1/live/sessions"
+        heard, spoken, answering = [""], [""], [False]
+        async with websockets.connect(url, additional_headers=headers) as ws:
+            await ws.send(json.dumps({"type": "session.start", "session": self._session()}))
+
+            async def answer(delegation: str) -> None:
+                asked, heard[0] = heard[0].strip(), ""
+                said(f'you: "{asked}"')
+                reply = await tycho(asked)
+                event = {
+                    "type": "session.commentary.append",
+                    "delegation_id": delegation,
+                    "content": reply,
+                }
+                await ws.send(json.dumps(event))
+
+            async def listen(sound: Sound) -> None:
+                jobs: list[asyncio.Task[None]] = []
+                async for raw in ws:
+                    event = json.loads(raw)
+                    kind = event.get("type", "")
+                    if kind == "session.started":
+                        started.set()
+                    elif kind == "session.output_audio.delta":
+                        sound.play(base64.b64decode(event.get("delta", "")))
+                    elif kind == "session.delegation.created":
+                        jobs.append(asyncio.create_task(answer(event["delegation"]["id"])))
+                    elif kind == "error":
+                        said(f"error: {json.dumps(event)[:300]}")
+                    elif "interrupt" in kind or "speech_started" in kind:
+                        sound.hush()
+                    elif "transcript" in kind:
+                        text = event.get("delta") or event.get("transcript") or ""
+                        if "input" in kind:
+                            if answering[0]:  # the player again: the answer is over
+                                said(f'{self.name}: "{spoken[0].strip()}"')
+                                spoken[0], answering[0] = "", False
+                            heard[0] += text
+                        else:
+                            spoken[0] += text
+                            answering[0] = True
+
+            started = asyncio.Event()
+            with Sound(RATE) as sound:
+                listener = asyncio.create_task(listen(sound))
+                try:
+                    await asyncio.wait_for(started.wait(), 15)
+                    said("Ready. Talk.")
+                    async for chunk in sound.chunks():
+                        if listener.done():
+                            listener.result()  # the service hung up: say why
+                            return
+                        audio = base64.b64encode(chunk).decode("ascii")
+                        await ws.send(
+                            json.dumps({"type": "session.input_audio.append", "audio": audio})
+                        )
+                finally:
+                    listener.cancel()
 
 
 class GeminiLive:
@@ -327,6 +444,69 @@ class ElevenLabsAgent:
             finally:
                 listener.cancel()
         return watch.close(turn)
+
+    async def converse(self, tycho: Any, said: Any) -> None:
+        """Talk until cancelled, through the agent's one tool."""
+        import websockets
+
+        async with httpx2.AsyncClient(headers={"xi-api-key": self.key}, timeout=30) as c:
+            signed = await c.get(
+                "https://api.elevenlabs.io/v1/convai/conversation/get-signed-url",
+                params={"agent_id": self.agent},
+            )
+            signed.raise_for_status()
+        async with websockets.connect(signed.json()["signed_url"]) as ws:
+            await ws.send(json.dumps({"type": "conversation_initiation_client_data"}))
+
+            async def answer(call: dict[str, Any]) -> None:
+                result = {
+                    "type": "client_tool_result",
+                    "tool_call_id": call["tool_call_id"],
+                    "result": await tycho(str(call.get("parameters", {}).get("request", ""))),
+                    "is_error": False,
+                }
+                await ws.send(json.dumps(result))
+
+            async def listen(sound: Sound) -> None:
+                jobs: list[asyncio.Task[None]] = []
+                async for raw in ws:
+                    event = json.loads(raw)
+                    kind = event.get("type", "")
+                    if kind == "audio":
+                        sound.play(base64.b64decode(event["audio_event"]["audio_base_64"]))
+                    elif kind == "interruption":
+                        sound.hush()
+                    elif kind == "ping":
+                        pong = {"type": "pong", "event_id": event["ping_event"]["event_id"]}
+                        await ws.send(json.dumps(pong))
+                    elif kind == "user_transcript":
+                        said(f'you: "{event["user_transcription_event"]["user_transcript"]}"')
+                    elif kind == "agent_response":
+                        said(f'{self.name}: "{event["agent_response_event"]["agent_response"]}"')
+                    elif kind == "client_tool_call":
+                        jobs.append(asyncio.create_task(answer(event["client_tool_call"])))
+
+            with Sound(16_000) as sound:
+                listener = asyncio.create_task(listen(sound))
+                try:
+                    said("Ready. Talk.")
+                    async for chunk in sound.chunks():
+                        if listener.done():
+                            listener.result()
+                            return
+                        message = {"user_audio_chunk": base64.b64encode(chunk).decode("ascii")}
+                        await ws.send(json.dumps(message))
+                finally:
+                    listener.cancel()
+
+
+def talker(name: str, *, elevenlabs_agent: str = "") -> Any:
+    """The service to talk to (``live_talk.py``)."""
+    if name == "gpt-live":
+        return GptLive()
+    if not elevenlabs_agent:
+        raise SystemExit("elevenlabs-agent needs --elevenlabs-agent AGENT_ID")
+    return ElevenLabsAgent(elevenlabs_agent)
 
 
 def services(wanted: list[str] | None, *, elevenlabs_agent: str = "") -> list[Any]:
