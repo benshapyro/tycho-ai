@@ -303,8 +303,9 @@ class ElevenLabsAgent:
                     event = json.loads(raw)
                     kind = event.get("type", "")
                     if kind == "audio":
-                        watch.sound()
-                        ending.sound()
+                        if _loud(event.get("audio_event", {}).get("audio_base_64", "")):
+                            watch.sound()
+                            ending.sound()
                         continue
                     turn.events.append(_kept(event))
                     if kind == "ping":
