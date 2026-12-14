@@ -63,7 +63,7 @@ async def run_jobs(
     while line := (await first.stdout.readline()).decode("utf-8", "replace"):
         if line.strip() == READY:
             break
-        header.append(line)
+        header.append(line.rstrip("\r\n") + "\n")  # Windows' line ends, printed once
     rest = [await start(argv) for argv in argvs[1:]]
     results = await asyncio.gather(*(p.communicate() for p in [first, *rest]))
     for i, (process, (output, _)) in enumerate(zip([first, *rest], results, strict=True)):
