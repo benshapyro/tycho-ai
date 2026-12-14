@@ -67,13 +67,14 @@ _VERSION = re.compile(r"\d+\.\d+\.\d+")
 _COLOUR = re.compile(r"#[0-9a-f]{6}")
 _CALL_ME = re.compile(r"[\w '.-]{0,40}")
 _SITE = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
+_PROGRAM = re.compile(r"[\w .()-]+\.exe", re.IGNORECASE)
 _FILES = frozenset(
     {"pack.toml", "briefing.md", "facts.md", "terms.txt", "commands.toml", "tile.toml"}
     | {"safety.toml", "signatures.toml", "eval"}
 )
 _TOP = frozenset(
     {"id", "name", "version", "format", "mode", "why", "window", "parts", "web", "briefing"}
-    | {"call_me", "setup", "accent", "callouts", "look", "route"}
+    | {"call_me", "setup", "accent", "callouts", "look", "route", "programs"}
 )
 _PARTS = frozenset({"install", "keybinds", "game_state", "lookups"})
 
@@ -142,6 +143,9 @@ class GamePack:
     """Plotting a route on the game's map by voice (#588): built-in packs only (ADR 3)."""
     signatures: Signatures | None = None
     """The numbers the game shows for what's scanned, and what each means (#691)."""
+    programs: tuple[str, ...] = ()
+    """The game's program names, ``window`` first: one in front for a while switches
+    Tycho to this game (#481, ADR 18's amendment). An advisor pack names its own here."""
 
 
 def load_pack(folder: Traversable, *, built_in: bool, registry: Registry | None = None) -> GamePack:
@@ -265,7 +269,18 @@ def load_pack(folder: Traversable, *, built_in: bool, registry: Registry | None 
         callouts=told,
         route=route,
         signatures=scanned,
+        programs=_programs(window, _strings(manifest, "programs", where), where),
     )
+
+
+def _programs(window: str | None, named: tuple[str, ...], where: str) -> tuple[str, ...]:
+    """``window`` and the pack's other program names, each once, any case (#481)."""
+    found: dict[str, str] = {}
+    for name in (window, *named) if window else named:
+        if not _PROGRAM.fullmatch(name.strip()):
+            raise PackError(f"{where}: programs must be program names, like Game.exe")
+        found.setdefault(name.strip().lower(), name.strip())
+    return tuple(found.values())
 
 
 def _accent(value: object, where: str) -> str | None:

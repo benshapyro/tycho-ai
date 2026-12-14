@@ -21,7 +21,7 @@ from tycho import paths
 from tycho.brain.providers import BrainModel, Provider, choose
 from tycho.callouts import CalloutKinds
 from tycho.ptt.binding import Binding, Button
-from tycho.settings_toml import read_toml, to_toml, toml_value, write_atomic
+from tycho.settings_toml import read_toml, to_toml, write_atomic
 from tycho.tile import values as tiles
 from tycho.voice import voices
 
@@ -88,6 +88,13 @@ class Settings(BaseModel):
         "brain knows. Changes apply when Tycho restarts.",
         # Keybinds, the briefing and the look-ups are all loaded at start (ADR 18).
         json_schema_extra=_rule("no", how=FILE_OR_APP),
+    )
+    switch_games: bool = Field(
+        default=True,
+        description="Switch to the game you're playing by itself: when another game Tycho "
+        "knows stays in front for a few seconds, Tycho starts again for that game. Off keeps "
+        "the game chosen here.",
+        json_schema_extra=_rule("no", "now", how=FILE_OR_APP),
     )
     game_root: Path | None = Field(
         default=None,
@@ -406,11 +413,6 @@ class Settings(BaseModel):
         return Binding.parse(self.push_to_talk) if self.push_to_talk else None
 
 
-def json_schema() -> dict[str, Any]:
-    """The schema the settings screen is built from."""
-    return Settings.model_json_schema()
-
-
 def rule(name: str) -> dict[str, str]:
     """A field's voice rule: ``voice``, ``applies`` and maybe ``how``. Every field has one."""
     # Pydantic types the extras loosely; ``_rule`` makes them, so this is their shape.
@@ -462,17 +464,13 @@ def save(
     """Write settings atomically. ``keep``: entries this Tycho doesn't know (``unknown_keys``),
     written back as they were, so a newer Tycho sharing the file doesn't lose them."""
     path = path or paths.settings_file()
-    text = to_toml(settings)
-    if keep:
-        kept = ["", "# Not settings this Tycho knows; kept as they were."]
-        for name, value in keep.items():
-            if not isinstance(value, bool | int | float | str):
-                raise SettingsError(
-                    f"{name} in {path} isn't a simple value, so Tycho can't rewrite the file "
-                    "without losing it. Change the setting in the file instead."
-                )
-            kept.append(f"{name} = {toml_value(value)}")
-        text += "\n".join(kept) + "\n"
+    try:
+        text = to_toml(settings, keep)
+    except ValueError as e:
+        raise SettingsError(
+            f"{e} in {path} isn't a simple value, so Tycho can't rewrite the file "
+            "without losing it. Change the setting in the file instead."
+        ) from e
     write_atomic(path, text)
     return path
 

@@ -49,7 +49,7 @@ def test_every_setting_has_a_voice_rule() -> None:
 
 
 def test_the_rules_are_in_the_schema_for_the_settings_screen() -> None:
-    schema = settings.json_schema()["properties"]
+    schema = settings.Settings.model_json_schema()["properties"]
     assert schema["voice_volume"]["voice"] == "yes"
     assert schema["keep_transcripts"]["voice"] == "lower_only"
 

@@ -4,14 +4,17 @@
 import os
 import tempfile
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
 
 
-def to_toml(settings: BaseModel) -> str:
-    """The settings as TOML, each value with its description as a comment. Unset values omitted."""
+def to_toml(settings: BaseModel, keep: Mapping[str, object] | None = None) -> str:
+    """The settings as TOML, each value with its description as a comment. Unset values
+    omitted. ``keep``: entries this Tycho doesn't know, written back as they were;
+    ``ValueError`` names one that isn't a simple value."""
     lines = ["# Tycho settings. Edit by hand, by voice, or in the settings screen.", ""]
     fields = type(settings).model_fields
     for name, value in settings.model_dump().items():
@@ -19,7 +22,15 @@ def to_toml(settings: BaseModel) -> str:
             lines.append(f"# {name} = (not set). {fields[name].description}")
             continue
         lines += [f"# {fields[name].description}", f"{name} = {toml_value(value)}", ""]
-    return "\n".join(lines).rstrip() + "\n"
+    text = "\n".join(lines).rstrip() + "\n"
+    if not keep:
+        return text
+    kept = ["", "# Not settings this Tycho knows; kept as they were."]
+    for name, value in keep.items():
+        if not isinstance(value, bool | int | float | str):
+            raise ValueError(name)
+        kept.append(f"{name} = {toml_value(value)}")
+    return text + "\n".join(kept) + "\n"
 
 
 def toml_value(value: object) -> str:

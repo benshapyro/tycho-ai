@@ -12,6 +12,7 @@ from tycho.packs import GameKeys
 if TYPE_CHECKING:
     from tycho.runtime import Session
     from tycho.runtime.callouts import Callouts
+    from tycho.runtime.switching import GameSwitch
 
 log = logging.getLogger("tycho")
 
@@ -24,9 +25,11 @@ async def serve(
     store: GameKeys | None,
     stop: asyncio.Event | None = None,
     callouts: Callouts | None = None,
+    switch: GameSwitch | None = None,
 ) -> None:
     """Run the session until ``stop``, Ctrl+C, or the console window closing. ``store``
-    is reread now and then, if the pack has keybinds. ``callouts`` watch beside it (#4)."""
+    is reread now and then, if the pack has keybinds. ``callouts`` watch beside it (#4),
+    and ``switch`` watches for another game in front (#481)."""
     from tycho.runtime.console import CloseGuard
 
     stop = stop or asyncio.Event()
@@ -35,6 +38,7 @@ async def serve(
         _refresh_keybinds(store, session.warm_brain) if store is not None else stop.wait()
     )
     watching = asyncio.create_task(callouts.run() if callouts is not None else stop.wait())
+    switching = asyncio.create_task(switch.run() if switch is not None else stop.wait())
 
     def request_stop() -> None:
         loop.call_soon_threadsafe(stop.set)
@@ -44,9 +48,9 @@ async def serve(
         try:
             await session.run(stop)
         finally:
-            for task in (refresher, watching):
+            for task in (refresher, watching, switching):
                 task.cancel()
-            await asyncio.gather(refresher, watching, return_exceptions=True)
+            await asyncio.gather(refresher, watching, switching, return_exceptions=True)
 
 
 async def _refresh_keybinds(store: GameKeys, changed: Callable[[], None]) -> None:

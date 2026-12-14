@@ -119,7 +119,7 @@ def test_a_second_push_to_talk_button_listens_too() -> None:
 
 
 def test_schema_has_descriptions_for_the_settings_screen() -> None:
-    schema = settings.json_schema()
+    schema = settings.Settings.model_json_schema()
     for name, field in schema["properties"].items():
         assert field.get("description"), name
 

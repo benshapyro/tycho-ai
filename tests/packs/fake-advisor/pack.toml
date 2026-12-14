@@ -7,6 +7,7 @@ version = "0.1.0"
 format = 1
 mode = "advisor"
 why = "Its rules allow one action per keypress, made by the player."
+programs = ["FakeAdvisor.exe"] # its program: in front, Tycho switches to it (#481)
 
 [parts]
 lookups = ["settings"]

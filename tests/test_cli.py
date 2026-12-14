@@ -19,6 +19,7 @@ from tycho.packs import STAR_CITIZEN, built_in
 from tycho.ptt.binding import Binding, DeviceKind
 from tycho.ptt.conflicts import conflicts, game_code
 from tycho.start import assemble
+from tycho.start import bind as start_bind
 from tycho.start import run as start_run
 from tycho.start import serve as serving
 from tycho.voice import choice as voice_choice
@@ -679,7 +680,7 @@ def test_bind_second_adds_a_stick_button_and_remove_second_takes_it_off(
     def no_sources(*bindings: Binding | None) -> list[object]:
         return []
 
-    monkeypatch.setattr(start_run, "input_sources", no_sources)
+    monkeypatch.setattr(start_bind, "input_sources", no_sources)
     monkeypatch.setattr(monitor, "capture_binding", capture)
     assert cli.main(["bind", "--second"]) == 0
     assert Binding.parse("mouse:0x06") in ignored[0]
@@ -736,7 +737,7 @@ def test_bind_doesnt_take_the_second_button_as_the_first(
     def no_sources(*bindings: Binding | None) -> list[object]:
         return []
 
-    monkeypatch.setattr(start_run, "input_sources", no_sources)
+    monkeypatch.setattr(start_bind, "input_sources", no_sources)
     monkeypatch.setattr(monitor, "capture_binding", capture)
     assert cli.main(["bind"]) == 0
     assert Binding.parse(stick) in ignored[0]
