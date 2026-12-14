@@ -60,7 +60,7 @@ Write the notes for players, not developers. Assume the reader has never heard o
 
 Also, in the release PR, move anything this release ships from the README's **Coming** list to **Works today**, and add new plans to **Coming** with their issue links.
 
-Before the release PR, check the open issues labelled `from-review` (`gh issue list --label from-review`): review findings that weren't blocking when their PR merged. Fix them, or ask the maintainer which may wait for the next release.
+Before the release PR, check the open issues labelled `from-review` (`gh issue list --label from-review`): the Medium and Low review findings left when their PR merged (`docs/review-severity.md`). Fix every Medium, or ask the maintainer which may wait for the next release; Lows may wait or be closed.
 
 `git log --oneline <last tag>..main` lists what changed, to check the changelog against. Then create the release as a draft:
 

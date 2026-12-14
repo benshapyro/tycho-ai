@@ -92,9 +92,9 @@ They're in `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and othe
 ## Reviews
 
 - The Claude review (`.github/workflows/claude-code-review.yml`) runs on Opus when a PR is opened or marked ready, and again when the `claude-review` label is added. It reads the whole PR and checks each finding. Its summary lists what it read and anything it couldn't do: a review with a "Couldn't:" line, or a "denied tools" warning on the run, is incomplete, not clean.
-- **Fix in the PR only what's blocking:** it breaks a player's normal path, a safety rule, security or keys. Everything else becomes a GitHub issue labelled `from-review`, cleared before the next release. Nothing reaches players before a release.
+- **Fix in the PR only High findings**, as [docs/review-severity.md](docs/review-severity.md) defines them: a wrong key press, a key or secret leak, a crash or a dead normal path, lost player data, a privacy or licence break. Medium and Low go into **one** GitHub issue per PR, labelled `from-review`, on the current milestone; a trivial Low may be dropped. Open Mediums are cleared before the next release. Nothing reaches players before a release.
 - **One push for all of a review's fixes**, then add `claude-review` only if the fixes were substantial. Each review costs about $1.50-2; reviewing every push cost $10+ on one PR.
-- Unresolved review threads block the merge. The review resolves its own threads once the code fixes them; otherwise the maintainer resolves them.
+- Unresolved review threads block the merge. The review resolves its own threads once the code fixes them. Otherwise resolve one only after you fixed it or filed it, with a reply linking the fix commit or the issue.
 - For a large change, also run an independent review before merging.
 
 ## Conventions
@@ -108,5 +108,6 @@ They're in `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and othe
 - A player's own files (settings, phrases, fleet, notes, blueprints, history, the noted game volume) must load after every update, with nothing lost (#612). `tests/test_upgrades.py` loads each one as every released version wrote it (`tests/fixtures/upgrades/`). A change to the shape of a file Tycho saves keeps reading the old shape and adds a fixture (`uv run python tools/upgrades/make_fixtures.py main`). Unknown entries are ignored, never a failed start. A file Tycho can't read is never written over or deleted: it says which file and why, and goes on without it, except `settings.toml`, where Tycho won't guess (`key_actions` is in it) and says which line to fix instead of starting.
 - Commits follow Conventional Commits: `feat(input): ...`, `fix(stt): ...`.
 - Every change goes through a pull request: branch from `main`, push, open a PR, and merge only when CI and the Claude review pass. `main` is protected; never push to it directly.
+- **Merging:** `main` needs CI's `check` to pass on a branch that is up to date with `main` (GitHub's merge queue isn't offered for a repo owned by a personal account). Once CI is green and review threads are resolved, turn on auto-merge (`gh api -X PUT repos/benshapyro/tycho-ai/pulls/<n>/ccr/auto_merge -f merge_method=squash`, or `gh pr merge --auto --squash --delete-branch`). If the PR falls behind `main`, bring it up to date (`gh api -X PUT repos/benshapyro/tycho-ai/pulls/<n>/update-branch`) and auto-merge finishes once CI passes again; a merge conflict is yours to fix on the branch. Never use `--admin`.
 - Pin every GitHub Action to a full commit SHA, with the version in a comment. The repo refuses tag refs like `@v4`.
 - Significant decisions get an ADR in `docs/adr/`, using the next free number.
