@@ -32,6 +32,7 @@ A change a player can notice also adds a line under **Unreleased** in `CHANGELOG
 - Never copy or port code from GPL-licensed projects, including Wingman AI. Tycho is Apache-2.0.
 - Never read or write game memory, inject into the game process, or hook DirectX.
 - Every action must go through the safety gate, be started by the user and have a fixed end. No loops or timers acting alone.
+- Never commit a key or token, even in a commit you later undo: CI's secret scan (gitleaks, `.gitleaks.toml`) reads every commit on the branch. A fake key a test needs goes on that file's allowlist by its exact value, never by path or rule.
 - Never write API keys to files or logs. Use `tycho.credentials` (src/tycho/credentials.py), which stores them in Windows Credential Manager; add new provider names to `PRODUCT` (keys Tycho uses, offered by `tycho key`) or `BENCH` (keys only `tools/bench` uses).
 - The safety gate is independent of every model: no router or brain output may skip a confirm-grade action's confirmation (architecture 4.7, ADR 10).
 - Any local server binds to `127.0.0.1` and requires a token.
@@ -85,7 +86,7 @@ Start here when asked to review how Tile cards look. With `TYCHO_TILE_RECORD=1` 
 ## Skills for agents working here
 
 - `add-voice-command`: a new built-in command or sequence, with its tests and eval cases.
-- `release`: bump the version, take CI's installer, draft the GitHub release, and publish when the maintainer agrees.
+- `release`: bump the version, take CI's installer, draft the GitHub release, and publish when the maintainer agrees. Every release says how to roll back (the previous installer, and any player file the previous version can't read), and the skill's last step is how to do it.
 
 They're in `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and others), as identical copies: edit one, copy it to the other (`tests/test_agent_skills.py` checks).
 
@@ -108,6 +109,7 @@ They're in `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and othe
 - A player's own files (settings, phrases, fleet, notes, blueprints, history, the noted game volume) must load after every update, with nothing lost (#612). `tests/test_upgrades.py` loads each one as every released version wrote it (`tests/fixtures/upgrades/`). A change to the shape of a file Tycho saves keeps reading the old shape and adds a fixture (`uv run python tools/upgrades/make_fixtures.py main`). Unknown entries are ignored, never a failed start. A file Tycho can't read is never written over or deleted: it says which file and why, and goes on without it, except `settings.toml`, where Tycho won't guess (`key_actions` is in it) and says which line to fix instead of starting.
 - Commits follow Conventional Commits: `feat(input): ...`, `fix(stt): ...`.
 - Every change goes through a pull request: branch from `main`, push, open a PR, and merge only when CI and the Claude review pass. `main` is protected; never push to it directly.
+- **Keep PRs small and apart:** under about 400 changed lines (fixtures and generated files aside), at most two open PRs per topic, and never branch from another unmerged PR: wait for it to merge, then branch from `main`. Fill in the PR template (`.github/pull_request_template.md`): what done means, proof it works (a test that fails on the old code, or screenshots), and who checked it.
 - **Merging:** `main` needs CI's `check` to pass on a branch that is up to date with `main` (GitHub's merge queue isn't offered for a repo owned by a personal account). Once CI is green and review threads are resolved, turn on auto-merge (`gh api -X PUT repos/benshapyro/tycho-ai/pulls/<n>/ccr/auto_merge -f merge_method=squash`, or `gh pr merge --auto --squash --delete-branch`). If the PR falls behind `main`, bring it up to date (`gh api -X PUT repos/benshapyro/tycho-ai/pulls/<n>/update-branch`) and auto-merge finishes once CI passes again; a merge conflict is yours to fix on the branch. Never use `--admin`.
 - Pin every GitHub Action to a full commit SHA, with the version in a comment. The repo refuses tag refs like `@v4`.
 - Significant decisions get an ADR in `docs/adr/`, using the next free number.
