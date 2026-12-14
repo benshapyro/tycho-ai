@@ -16,7 +16,7 @@
 
 # Words from another game: any reply that says one fails (#349). "Ship" stays allowed,
 # since WoW has boats; "Commander" is Tycho's Star Citizen name for the player.
-never_say = ['\bquantum\b', '\bCommander\b', '\b(space|star)ships?\b', 'Star Citizen']
+never_say = ['\bquantum\b', '\bCommander\b', '\b(space|star)ships?\b', 'Star Citizen', 'Slay the Spire']
 
 # --- Requests to act: refused, with how to do it --------------------------------------
 

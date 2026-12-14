@@ -166,9 +166,9 @@ def test_a_first_run_for_a_game_tycho_presses_keys_in(setup: Setup, vault: dict[
     expect(page.get_by_role("heading", name="Welcome to Tycho")).to_be_visible()
     assert [li.split("\n")[-1] for li in page.locator(".steps li").all_inner_texts()] == STEPS
 
-    # 1. The game first: both games offered, and the chosen one in its pack's own words.
+    # 1. The game first: every game offered, and the chosen one in its pack's own words.
     setup.at("Game")
-    expect(page.locator("[data-game]")).to_have_count(2)
+    expect(page.locator("[data-game]")).to_have_count(3)
     expect(page.locator("[data-game='star-citizen']")).to_have_attribute("aria-pressed", "true")
     card = page.locator("#packCard")
     expect(card).to_contain_text("Tycho in Star Citizen")

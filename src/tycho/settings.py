@@ -27,7 +27,7 @@ from tycho.voice import voices
 
 CURRENT_VERSION = 1
 
-type Game = Literal["star-citizen", "wow-forever"]
+type Game = Literal["star-citizen", "slay-the-spire-2", "wow-forever"]
 """The game packs that ship inside Tycho (ADR 18): a test checks ``packs.installed()``."""
 RENAMED_GAMES = {"world-of-warcraft": "wow-forever"}
 """Pack ids renamed before a release: a file saved on main may say the old one (#349)."""

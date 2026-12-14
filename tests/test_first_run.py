@@ -573,7 +573,11 @@ def test_setup_starts_with_the_games_and_the_chosen_ones_own_words(path: Path) -
     and the chosen pack's text, and says what Tycho still needs."""
     bridge = _bridge(path, first_run=True)
     state: Any = bridge.setup_state()
-    assert [p["id"] for p in state["packs"]] == ["star-citizen", "wow-forever"]
+    assert [p["id"] for p in state["packs"]] == [
+        "star-citizen",
+        "slay-the-spire-2",
+        "wow-forever",
+    ]
     assert state["pack"]["id"] == "star-citizen"
     assert state["pack"]["can_press"] is True
     assert state["pack"]["examples"][0] == "gear down"

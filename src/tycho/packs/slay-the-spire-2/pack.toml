@@ -1,0 +1,53 @@
+# Slay the Spire 2, Tycho's second advisor pack (#642, ADR 18's amendments): a coach the
+# player talks to. Tycho answers and looks at the screen when asked, and presses nothing.
+#
+# Everything in this folder is in Tycho's own words: no card or relic text from the game
+# or from wikis (the community wiki is CC BY-SA, the game's text is Mega Crit's). Cards
+# change every few weeks in Early Access, so the brain reads them off the screen when the
+# player asks it to look, rather than from memory. Mega Crit's Content Policy (read
+# 13 December 2026) covers mods: free, no claim to be official, no game art, no AI art.
+# Never use a run's seed to predict what's coming: that's cheating.
+
+id = "slay-the-spire-2"
+name = "Slay the Spire 2"
+version = "0.1.0"
+format = 1
+mode = "advisor"
+accent = "#e2725b"          # the window's and the Tile's colour in this game: ember (ADR 17)
+why = "In Slay the Spire 2 Tycho is a coach: you play every card yourself."
+call_me = ""                # no title here unless the player chooses a name
+# The game's program: in front, Tycho switches to this game (#481), and "take a look"
+# looks at its window only. An advisor never presses, whatever is in front.
+window = "SlayTheSpire2.exe"
+# What asks Tycho to look at the game window, anywhere in what's said (ADR 14, #31): the
+# cards on offer, the map, a fight. Only with look_at_screen on.
+look = [
+    "take a look",
+    "have a look",
+    "look at this",
+    "look at that",
+    "look at my screen",
+    "look at the screen",
+    "look at the cards",
+    "look at the map",
+    "look at my hand",
+    "look at my deck",
+    "what am i looking at",
+]
+
+[parts]
+lookups = ["settings"]
+
+# What setup says about Slay the Spire 2 (#364).
+[setup]
+intro = "Tycho coaches you through Slay the Spire 2: which card to take, which path to pick, when to rest and what a fight needs. It only talks: you play every card."
+lookups = [
+    "What Tycho knows about the game is written into Tycho, in its own words.",
+    "Cards change often while the game is in Early Access, so for a pick, say \"take a look\": Tycho reads the cards off your screen.",
+]
+examples = [
+    "elite or rest site?",
+    "take a look, which card should I take?",
+    "should I remove a card or buy a potion?",
+]
+tips = ["Play in Windowed or Borderless mode so the Tile can show over the game."]

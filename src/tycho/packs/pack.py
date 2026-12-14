@@ -104,7 +104,9 @@ class GamePack:
     """Why the game is in its mode, in the pack's words: the app and ``tycho check`` say
     it, and in advisor mode the brain is told it. Every advisor pack has one."""
     window: str | None
-    """The program whose window must be in front for Tycho to press (None: never presses)."""
+    """The game's program: its window must be in front for Tycho to press, and is the
+    only one Tycho looks at. An advisor pack may name one only to look (#642): it never
+    presses, whatever is in front."""
     parts: Parts
     briefing: str
     """The game part of the briefing, with its ``{{core:...}}`` markers."""
@@ -189,10 +191,11 @@ def load_pack(folder: Traversable, *, built_in: bool, registry: Registry | None 
         raise PackError(f"{where}: why must be some text")
     why = " ".join(why.split())
     if mode == "advisor":
-        # An advisor never presses (#191): nothing in it may suggest it could.
-        if commands is not None or parts.keybinds is not None or window is not None:
+        # An advisor never presses (#191): nothing in it may suggest it could. Its window
+        # is only where Tycho looks (#642).
+        if commands is not None or parts.keybinds is not None or "route" in manifest:
             raise PackError(
-                f"{where}: an advisor pack can't have commands.toml, a keybinds part or a window"
+                f"{where}: an advisor pack can't have commands.toml, a keybinds part or a route"
             )
         if not why:
             raise PackError(
@@ -329,11 +332,10 @@ def built_in(pack_id: str) -> GamePack:
 
 
 def installed() -> tuple[str, ...]:
-    """The ids of the packs that ship inside Tycho."""
+    """The ids of the packs that ship inside Tycho: Star Citizen, the default, first."""
     root = resources.files("tycho.packs")
-    return tuple(
-        sorted(i.name for i in root.iterdir() if i.is_dir() and i.joinpath("pack.toml").is_file())
-    )
+    found = (i.name for i in root.iterdir() if i.is_dir() and i.joinpath("pack.toml").is_file())
+    return tuple(sorted(found, key=lambda name: (name != STAR_CITIZEN, name)))
 
 
 def _ignored(name: str) -> bool:

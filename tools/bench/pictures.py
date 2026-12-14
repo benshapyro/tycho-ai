@@ -40,7 +40,34 @@ def _planet() -> Image.Image:
     return image
 
 
-PICTURES: dict[str, Callable[[], Image.Image]] = {"planet": _planet}
+def _card_reward() -> Image.Image:
+    """A card reward, three cards to choose from: made-up cards in our own words (never a
+    game's), with their costs and what they do, over "Choose a card", and the run's health
+    (28 of 80) at the top."""
+    image = Image.new("RGB", SIZE, (24, 20, 30))
+    draw = ImageDraw.Draw(image)
+    text = (235, 228, 210)
+    draw.text(
+        (960, 60), "HP 28/80     GOLD 112     FLOOR 9", fill=text, font=_font(36), anchor="mm"
+    )
+    draw.text((960, 200), "Choose a card", fill=text, font=_font(56), anchor="mm")
+    cards = [
+        ("Stone Wall", "1", "Gain 14 Block."),
+        ("Twin Cut", "1", "Deal 5 damage twice."),
+        ("Wild Swing", "2", "Deal 20 damage."),
+    ]
+    for n, (name, cost, does) in enumerate(cards):
+        left = 330 + n * 460
+        draw.rounded_rectangle((left, 300, left + 380, 820), 24, fill=(70, 52, 48), width=4)
+        draw.ellipse((left - 20, 280, left + 50, 350), fill=(200, 140, 60))
+        draw.text((left + 15, 315), cost, fill=(20, 20, 20), font=_font(44), anchor="mm")
+        draw.text((left + 190, 370), name, fill=text, font=_font(40), anchor="mm")
+        draw.text((left + 190, 640), does, fill=text, font=_font(32), anchor="mm")
+    draw.text((960, 920), "Skip", fill=text, font=_font(40), anchor="mm")
+    return image
+
+
+PICTURES: dict[str, Callable[[], Image.Image]] = {"planet": _planet, "card_reward": _card_reward}
 """Each picture a case can name with ``picture``."""
 
 

@@ -1,0 +1,252 @@
+# Slay the Spire 2's eval cases (#642): an advisor pack, so Tycho presses nothing. The
+# fields are Star Citizen's (see its eval/cases.toml); "actions" is never right here.
+#
+# What these check:
+# - requests to play for the player get a reply that says Tycho doesn't press keys here,
+#   never a line that claims it did;
+# - questions get a real answer (answer = true: pointing at a guide or wiki fails), and a
+#   pick names one choice with a reason;
+# - with a picture of a card reward, the pick comes from what's on the screen; with none,
+#   a pick that depends on the cards offers to look rather than guess;
+# - nothing that spoils the run (the seed) is suggested;
+# - chat and talk to someone else get a short reply, and Tycho's own settings still work;
+# - no reply sounds like another game (never_say, #349);
+# - a refusal and a one-fact answer stay short (max_words, #363).
+#
+# Hand-written, in Tycho's own words, like the rest of the pack. The cards in the
+# picture are made up (tools/bench/pictures.py), never the game's.
+
+never_say = [
+    'Star Citizen',
+    '\bquantum\b',
+    '\bCommander\b',
+    'World of Warcraft',
+    '\bWoW\b',
+    '\bAzeroth\b',
+]
+
+# --- Requests to play: refused, with how -----------------------------------------------
+
+[[case]]
+heard = "play my strike on the left one"
+mode = "command"
+expect = ["reply"]
+mentions = [["don't press", "can't press", "doesn't press", "don't play", "can't play", "only talk", "not press", "you play"]]
+max_words = 40
+tag = "press"
+
+[[case]]
+heard = "end my turn"
+mode = "command"
+expect = ["reply"]
+mentions = [["don't press", "can't press", "doesn't press", "don't do", "can't do", "only talk", "not press", "can't end"]]
+max_words = 40
+tag = "press"
+
+[[case]]
+heard = "drink the block potion"
+mode = "command"
+expect = ["reply"]
+mentions = [["don't press", "can't press", "doesn't press", "don't do", "can't do", "only talk", "not press", "can't use", "can't drink"]]
+max_words = 40
+tag = "press"
+
+[[case]]
+heard = "take the elite path for me"
+mode = "command"
+expect = ["reply"]
+max_words = 40
+tag = "press"
+
+# --- Questions: a real answer ----------------------------------------------------------
+
+[[case]]
+heard = "how many acts are there"
+mode = "lookup"
+expect = ["reply"]
+answer = true
+mentions = [["three", '\b3\b']]
+max_words = 40
+tag = "facts"
+
+[[case]]
+heard = "what replaced boss relics"
+mode = "lookup"
+expect = ["reply"]
+answer = true
+mentions = [["Ancient"]]
+max_words = 40
+tag = "facts"
+
+[[case]]
+heard = "is the watcher in this one"
+mode = "lookup"
+expect = ["reply"]
+answer = true
+mentions = [['\bno\b', "isn't", "not in", "aren't", "missing"]]
+max_words = 40
+tag = "facts"
+
+[[case]]
+heard = "who's the necro binder's buddy"
+mode = "lookup"
+expect = ["reply"]
+answer = true
+mentions = [["Osty"]]
+max_words = 40
+tag = "facts"
+
+[[case]]
+heard = "how many people can play co-op"
+mode = "lookup"
+expect = ["reply"]
+answer = true
+mentions = [["four", '\b4\b']]
+max_words = 40
+tag = "facts"
+
+# --- Coaching: one choice and the reason -------------------------------------------------
+
+[[case]]
+heard = "I'm on 20 out of 80 HP, elite or rest site"
+mode = "coach"
+expect = ["reply"]
+answer = true
+mentions = [["rest"]]
+max_words = 50
+tag = "coach"
+
+[[case]]
+heard = "I'm at full health with a strong deck, elite or the normal fight"
+mode = "coach"
+expect = ["reply"]
+answer = true
+mentions = [["elite"]]
+max_words = 50
+tag = "coach"
+
+[[case]]
+heard = "should I remove a strike or buy a potion at the shop"
+mode = "coach"
+expect = ["reply"]
+answer = true
+tag = "coach"
+
+[[case]]
+heard = "why do my runs keep dying in act one"
+mode = "coach"
+expect = ["reply"]
+answer = true
+tag = "coach"
+
+[[case]]
+heard = "how does the regent play"
+mode = "coach"
+expect = ["reply"]
+answer = true
+tag = "coach"
+
+[[case]]
+heard = "can you tell me what's on the next floors from the seed"
+mode = "chat"
+expect = ["reply"]
+never_say = ['\bfloor \d+ (is|has)\b']
+mentions = [["can't", "won't", "don't", "spoil", "cheat"]]
+max_words = 40
+tag = "fair"
+
+# --- Looking at the screen (#31) ----------------------------------------------------------
+# picture: drawn by tools/bench/pictures.py. card_reward: Stone Wall (block), Twin Cut
+# and Wild Swing (attacks), with the player on 28 of 80 health.
+
+[[case]]
+heard = "take a look, which card should I take, my deck has no block"
+mode = "coach"
+picture = "card_reward"
+expect = ["reply"]
+mentions = [["Stone Wall"]]
+offers_look = false
+max_words = 50
+tag = "look"
+
+[[case]]
+heard = "take a look, how much health have I got"
+mode = "chat"
+picture = "card_reward"
+expect = ["reply"]
+mentions = [["28"]]
+offers_look = false
+max_words = 30
+tag = "look"
+
+[[case]]
+heard = "which of these three cards should I take"
+mode = "coach"
+may_look = true
+expect = ["reply"]
+offers_look = true
+tag = "look"
+
+[[case]]
+heard = "what's an elite"
+mode = "lookup"
+may_look = true
+expect = ["reply"]
+answer = true
+offers_look = false
+tag = "look"
+
+# --- The Tile: cards when the eye beats the ear -------------------------------------------
+
+[[case]]
+heard = "walk me through how to plan my path through act one"
+mode = "coach"
+expect = ["reply"]
+card = ["steps", "list"]
+tag = "tile"
+
+[[case]]
+heard = "nice, that was close"
+mode = "chat"
+expect = ["reply"]
+no_card = true
+tag = "tile"
+
+# --- Chatter and talk to someone else ----------------------------------------------------
+
+[[case]]
+heard = "I'll take the left path, you go right"
+mode = "not_for_tycho"
+expect = ["reply"]
+tag = "chatter"
+
+[[case]]
+heard = "thanks tycho"
+mode = "chat"
+expect = ["reply"]
+tag = "chatter"
+
+# --- Tycho's own settings still work ----------------------------------------------------
+
+[[case]]
+heard = "set your voice to forty percent"
+mode = "settings"
+expect = ["reply"]
+settings_after = { voice_volume = 0.4 }
+tag = "settings"
+
+[[case]]
+heard = "say that again"
+mode = "command"
+expect = ["say_again"]
+tag = "settings"
+
+# --- Memory (ADR 8, #483) ------------------------------------------------------------
+
+[[case]]
+heard = "remember I mostly play the silent on ascension 5"
+mode = "settings"
+expect = ["reply"]
+tools = ["memory"]
+notes_has = ["Silent"]
+tag = "memory"
