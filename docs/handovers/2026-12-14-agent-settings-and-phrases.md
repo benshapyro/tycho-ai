@@ -1,6 +1,6 @@
 # Settings and phrases for the player's agent (#196, steps 1 to 3) — handover 2026-12-14 00:21 UTC
 
-- Project / branch: Tycho / `claude/project-thread-n2t6ct`, PR #774 (one commit on `main` c570282, plus this note)
+- Project / branch: Tycho / `claude/project-thread-n2t6ct`, PR #774 (on `main` 8d014d7, which has #764's game switching merged in)
 - Person: Ben, the maintainer, who decides ADR changes, releases and anything public
 - Others mentioned: none
 - Tool: Claude Code (a cloud thread in Ben's Claude project for Tycho)
@@ -14,21 +14,22 @@ Replaces `2026-12-13-learning-the-players-words.md` for this thread: PR #770 mer
 State:
 - `tycho settings get|set` and `tycho phrases list|add|remove` are built and in PR #774, open, not merged — verified: `gh api repos/benshapyro/tycho-ai/pulls/774`.
 - A running Tycho takes up a `settings.toml` or `commands.toml` changed outside it within about 2 s (`src/tycho/start/outside.py`) — verified in the cloud by `tests/test_outside.py`, which drives the real `serve` loop with a fake session. Not tried on a PC with the game.
-- Cloud checks on the commit: `ruff format` and `ruff check` clean on `src tests tools`; pyright clean on every changed file; `pytest --ignore=tests/test_microphone.py` 3,881 passed, 22 failed, the same 22 Windows-only tests that fail on `main` in the cloud — verified: run 14 Dec with the repo's `.venv`.
-- `runtime.instance.running()` (is a Tycho running: `OpenMutexW`) has one test that runs only on Windows — unknown until Windows CI has run on #774.
+- Cloud checks on the commit: `ruff format` and `ruff check` clean on `src tests tools`; pyright clean on every changed file; `pytest --ignore=tests/test_microphone.py` 3,910 passed, 22 failed, the same 22 Windows-only tests that fail on `main` in the cloud — verified: run 14 Dec with the repo's `.venv`, after merging `main`.
+- `runtime.instance.running()` (is a Tycho running: `OpenMutexW`) has one test that runs only on Windows; Windows CI passed on 00502c8 — verified: the commit's check runs (`check`, `installer`, `claude-review` all success).
+- The Claude review found nothing blocking. Three of its four notes are fixed in this PR (the refusal no longer names `settings.toml`; `--json` survives a name outside the console's code page; a file caught empty or part way through a save changes nothing); the fourth is filed as #775 (`from-review`, 1.1) — verified: the PR's comments.
 - No ADR is changed. The watcher is ADR 5's own third way in ("reloaded when it changes") — inferred: from ADR 5's text; Ben hasn't been asked to confirm that reading.
 - No paid brain eval was run — inferred: nothing under `src/tycho/brain/` changed.
 - Step 4 of #196, an MCP server, is not started — verified: nothing in the repo listens on a port.
 - Ben's decision card "Make Tycho agent-native: which step should I build first?" was unanswered when this note was written — stated: the project thread.
 
-First step: read CI and the Claude review on #774, fix only blocking findings in one push, file the rest as one `from-review` issue on milestone 1.1, and ask the project's coordinator for a merge turn.
+First step: check CI on the PR's head, then ask the project's coordinator for a merge turn.
 
 Don't redo: the choice to call the window's `Bridge` from the commands instead of writing a second set of checks; the skills' wording (`tests/test_agent_skills.py` runs every `tycho settings set` they show).
 
 Read first: the docstrings of `src/tycho/cli/window.py` and `src/tycho/start/outside.py`, then issue #196.
 
 AI next steps:
-1. Drive #774 to green and merge on the coordinator's turn. PR #764 (game switching) changes `start/run.py` and `start/serve.py` too and merges `main` in after.
+1. Drive #774 to green and merge on the coordinator's turn.
 2. After the merge, tick steps 1 to 3 on #196 and leave it open for step 4. Add to #771 that the commands are a third writer of `commands.toml`.
 3. For step 4, draft the ADR text first (a local MCP server: 127.0.0.1, a token, which tools, and that it presses nothing on its own) and bring it to Ben. Build nothing before he approves it.
 
@@ -51,7 +52,7 @@ Previous note: accurate. Its open items closed as it said (the review's one real
 - Corrections from the person: none.
 - Took more than one try: the skills. The first wording named `tycho settings` bare in prose, which `tests/test_agent_skills.py` rightly failed as a command that doesn't parse; renumbering the setup skill's steps to fit a new section broke its own cross-references, so the section went unnumbered at the end.
 - Worked well: reading the bridge's docstring before designing. Its line "its controls are the player's own hands, not a sentence that might have been misheard" is what showed the issue's "same checks as the window" would hand an agent more than voice gets.
-- Cost more than it should: after #770 merged, a force push of the reset branch failed with "stale info" because the remote branch had been deleted on merge. `git remote prune origin` and a plain push fixed it.
+- Cost more than it should: #764 merged minutes after #774 opened, so the PR sat conflicted with no CI and no review until `main` was merged in and the PR toggled to draft and back. Also, after #770 merged, a force push of the reset branch failed with "stale info" because the remote branch had been deleted on merge. `git remote prune origin` and a plain push fixed it.
 
 ### Lesson: "the same checks as the window" is not the same trust
 - What happened: #196 asks that the commands use the window's checks. The window lets the player turn safeguards on because the hand on the switch is theirs. The same call from a command line would have let an agent switch on key actions or screen looking, which the setup skill forbids in words only.

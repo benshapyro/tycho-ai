@@ -15,7 +15,9 @@ answer says whether it applies now or at the next start. ``--json`` gives the sa
 answer as one JSON document on stdout, for an agent.
 """
 
+import io
 import json
+import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -31,7 +33,7 @@ ON = frozenset({"on", "true", "yes", "1"})
 OFF = frozenset({"off", "false", "no", "0"})
 UP_TO_YOU = (
     "{label} only goes down or off from the command line, as by voice: {raising} is the "
-    "player's own choice, made {how}."
+    "player's own choice, made in Tycho's window (Settings)."
 )
 NOT_ASKED = (
     "Tycho hasn't asked the player about {label} yet, and the answer is theirs to give: in "
@@ -147,8 +149,8 @@ def _set(
             return {**_no(NOT_ASKED.format(label=label)), "needs_player": True}
         if loosens(name, before, value):
             raising = "turning it on" if isinstance(value, bool) else "raising it"
-            how = rule.get("how", "in Tycho's window")
-            problem = UP_TO_YOU.format(label=label, raising=raising, how=how)
+            # The window only: naming the file here would invite the edit this refuses.
+            problem = UP_TO_YOU.format(label=label, raising=raising)
             return {**_no(problem), "needs_player": True}
         answer = _bridge(path, pc).set(name, value)
     if answer.get("ok") is not True:
@@ -239,8 +241,13 @@ def _plain(value: object) -> bool:
 def _say(answer: Answer, as_json: bool = False, text: Callable[[Answer], str] = str) -> int:
     """Print the answer; 0 if it's ok, 1 if not (nothing changed)."""
     ok = answer.get("ok") is True
+    # A name outside the console's code page mustn't crash a piped run (#574): the JSON
+    # is plain ASCII, and the plain words lose only that character.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
     if as_json:
-        print(json.dumps(answer, ensure_ascii=False, indent=2, default=str))
+        print(json.dumps(answer, indent=2, default=str))
     else:
         print(text(answer) if ok else answer.get("problem", "That didn't work."))
     return 0 if ok else 1

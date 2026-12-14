@@ -134,6 +134,8 @@ def test_a_safeguard_only_goes_down_or_off(
     answer = _json(capsys)
     assert answer["needs_player"] is True
     assert "only goes down or off" in answer["problem"]
+    assert "window" in answer["problem"]
+    assert "settings.toml" not in answer["problem"]  # never an invitation to edit the file
     assert getattr(settings.load(), name) == lowered
 
 
@@ -330,3 +332,22 @@ def test_with_no_windows_to_ask_no_tycho_is_running(monkeypatch: pytest.MonkeyPa
 
     monkeypatch.setattr(sys, "platform", "linux")
     assert instance.running() is False
+
+
+def test_a_name_outside_the_consoles_code_page_does_not_crash_a_piped_run() -> None:
+    import contextlib
+    import io
+
+    settings.update({"call_me": "Łukasz"})
+    for as_json in (True, False):
+        raw = io.BytesIO()
+        piped = io.TextIOWrapper(raw, encoding="cp1252")  # as Windows pipes it
+        with contextlib.redirect_stdout(piped):
+            code = settings_command("get", "call_me", as_json=as_json, pc=FakeSetupPC())
+        piped.flush()
+        said = raw.getvalue().decode("cp1252")
+        assert code == 0
+        if as_json:
+            assert json.loads(said)["settings"][0]["value"] == "Łukasz"
+        else:
+            assert "call_me = ?ukasz" in said

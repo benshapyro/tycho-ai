@@ -266,3 +266,41 @@ def test_serve_looks_beside_the_session_and_stops_with_it(
 
     asyncio.run(serve(Session(), None, outside=tycho.outside))  # pyright: ignore[reportArgumentType]
     assert tycho.calls == [("feedback_volume", 0.15)]
+
+
+def test_a_file_caught_part_way_through_a_save_changes_nothing() -> None:
+    # Some editors empty the file, then write it. Read then, it's all defaults: looking
+    # and history would go off, and coming back on counts as loosening, so they'd stay
+    # off for the whole session.
+    settings.update({"look_at_screen": True, "feedback_volume": 0.4})
+    tycho = Running(live=("look_at_screen", "feedback_volume"))
+    tycho.look()
+    file = paths.settings_file()
+    whole = file.read_text("utf-8")
+    _write(file, "")
+    assert tycho.look() == []
+    file.unlink()
+    assert tycho.look() == []
+    _write(file, whole.replace("feedback_volume = 0.4", "feedback_volume = 0.5"))
+    assert tycho.look() == ["feedback_volume"]
+    assert tycho.calls == [("feedback_volume", 0.5)]  # looking was never switched off
+
+
+def test_a_settings_file_that_changes_while_it_is_read_is_read_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tycho = Running()
+    tycho.look()
+    settings.update({"feedback_volume": 0.2})
+    real = settings.load
+
+    def slow(path: Path | None = None) -> settings.Settings:
+        read = real(path)
+        monkeypatch.setattr(settings, "load", real)
+        settings.update({"feedback_volume": 0.3})  # saved again before the read is used
+        return read
+
+    monkeypatch.setattr(settings, "load", slow)
+    assert tycho.look() == []
+    assert tycho.look() == ["feedback_volume"]
+    assert tycho.calls == [("feedback_volume", 0.3)]

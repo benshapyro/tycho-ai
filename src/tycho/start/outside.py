@@ -15,7 +15,8 @@ changed one is read on a thread and taken up on the voice loop:
 - The commands file's phrases are heard from the next request (``CommandMatcher.take``).
 
 A file that can't be used changes nothing: the log says why, and Tycho goes on as it
-was. It presses nothing and says nothing; it only changes what the next request finds.
+was. So does one that's gone, empty or still being written. It presses nothing and says
+nothing; it only changes what the next request finds.
 """
 
 import asyncio
@@ -106,15 +107,33 @@ class Outside:
         ("phrases" for the commands file), for the log and the tests."""
         taken: list[str] = []
         if await self._changed(self._settings_file):
-            try:
-                now = await asyncio.to_thread(settings.load, self._settings_file)
-            except SettingsError as e:
-                log.warning("The settings file changed and can't be used; nothing changed: %s", e)
-            else:
-                taken = self._take(now)
+            taken = await self._read()
         if await self._changed(self._commands_file) and await self._hear():
             taken.append("phrases")
         return taken
+
+    async def _read(self) -> list[str]:
+        """The settings file as it is now, taken up. A file that's gone, empty, or
+        changing as it's read is someone part way through saving it: the defaults it
+        would read as are nobody's choice (looking and history would go off for the
+        whole session), so nothing changes, and the next look reads it again."""
+        file = self._settings_file
+
+        def load() -> tuple[Settings, Stamp]:
+            return settings.load(file), _stamp(file)
+
+        before = self._stamps.get(file)
+        if before is None or before[1] == 0:
+            return []
+        try:
+            now, after = await asyncio.to_thread(load)
+        except SettingsError as e:
+            log.warning("The settings file changed and can't be used; nothing changed: %s", e)
+            return []
+        if after != before:
+            self._stamps.pop(file, None)  # look again
+            return []
+        return self._take(now)
 
     async def _changed(self, file: Path) -> bool:
         stamp = await asyncio.to_thread(_stamp, file)
