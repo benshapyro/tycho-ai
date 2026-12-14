@@ -62,6 +62,14 @@ uv run python tools/bench/gpu_memory.py $r --with-game   # with it open, to see 
 
 Loads Parakeet on the graphics card with ONNX Runtime's default CUDA settings and with Tycho's lean ones (`LEAN_CUDA` in `src/tycho/stt/parakeet.py`), each in a process of its own, and reports load time, warm latency (p50, p90) and the card's memory in use above where it started. Measured on 2026-11-04 with the game closed: 3.5 GB with the defaults, 3.0 GB lean, the same speed and the same transcripts. A third setting, `split`, also runs the preprocessor and the small decoder on the processor (`SMALL_PARTS_ON_CPU`): 2.8 GB, but slower with the card idle (p50 298 ms against 240). It's off until a run with `--with-game` shows whether it helps when the decoder's many small GPU calls would wait behind the game's frames.
 
+### Load time (`stt_load.py`)
+
+```powershell
+uv run python tools/bench/stt_load.py   # with the game closed; processor only
+```
+
+Splits loading the speech model on the processor (13.7 to 15.9 s of a 16.8 s start on the maintainer's PC, 26 and 27 November 2026) into importing ONNX Runtime and onnx-asr, each ONNX session and the warm-up, then times the 8-bit encoder's session at each graph optimisation level and from a graph saved after optimising, each in a process of its own. It checks the encoder's output on one fixed input against today's, so a faster load that would change what's heard shows as `DIFFERS`. Tycho keeps the loaded model across a game switch or a restart from the window, so only the first start pays the load.
+
 ## What's measured
 
 - **WER:** word error rate against the phrase you were asked to say, ignoring case and punctuation.
