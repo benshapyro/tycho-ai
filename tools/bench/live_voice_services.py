@@ -47,6 +47,13 @@ def _loud(audio: str) -> bool:
     return bool(len(samples)) and int(np.abs(samples.astype(np.int32)).max()) > LOUD
 
 
+def _words_only(heard: str) -> str:
+    """What was heard without the sounds GPT-Live writes in brackets ("[lip smack]")."""
+    import re
+
+    return " ".join(re.sub(r"\[[^\]]*\]", " ", heard).split())
+
+
 def _kept(event: dict[str, Any]) -> dict[str, Any]:
     """An event for the record, with any sound cut out."""
     return {
@@ -238,7 +245,7 @@ class GptLive:
             await ws.send(json.dumps({"type": "session.start", "session": self._session()}))
 
             async def answer(delegation: str) -> None:
-                asked, heard[0] = heard[0].strip(), ""
+                asked, heard[0] = _words_only(heard[0]), ""
                 said(f'you: "{asked}"')
                 reply = await tycho(asked)
                 event = {
@@ -269,6 +276,10 @@ class GptLive:
                             if answering[0]:  # the player again: the answer is over
                                 said(f'{self.name}: "{spoken[0].strip()}"')
                                 spoken[0], answering[0] = "", False
+                                # Small talk it answered by itself is over too: Tycho
+                                # gets only what was said since (15 Dec: "Well howdy. Are
+                                # you there? Gear down" missed the built-in phrase).
+                                heard[0] = ""
                             heard[0] += text
                         else:
                             spoken[0] += text

@@ -26,7 +26,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from tycho import safety, settings
+from tycho import credentials, safety, settings
 from tycho.brain import BrainError, BrainRequest, Exchange, Reply
 from tycho.commands import Command, CommandMatcher
 from tycho.commands.keys import own_keys
@@ -132,11 +132,25 @@ class Dry:
         return say or "Done."
 
 
+def with_brain(current: settings.Settings, wanted: str, openrouter_key: bool) -> settings.Settings:
+    """The settings with the brain's provider the talk asked for. OpenRouter by default
+    where its key is stored (the maintainer's PC runs on it), else what the settings say."""
+    if wanted == "settings" or (wanted == "openrouter" and not openrouter_key):
+        return current
+    return current.model_copy(update={"brain_provider": wanted})
+
+
 def _arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("service", choices=["gpt-live", "elevenlabs-agent"])
     parser.add_argument("--elevenlabs-agent", default="", help="the test agent's id")
     parser.add_argument("--minutes", type=float, default=10.0, help="ends by itself after this")
+    parser.add_argument(
+        "--brain",
+        choices=["openrouter", "anthropic", "settings"],
+        default="openrouter",
+        help="whose key the brain uses; openrouter unless it has no key stored",
+    )
     return parser.parse_args(argv)
 
 
@@ -149,7 +163,8 @@ async def main(argv: Sequence[str] | None = None) -> None:
     from tycho.start.assemble import load_commands
 
     args = _arguments(argv)
-    current = settings.load()
+    current = with_brain(settings.load(), args.brain, credentials.get("openrouter") is not None)
+    print(f"Brain: {current.brain_model} through {current.brain_provider}")
     pack = as_run(built_in(STAR_CITIZEN), key_actions=True)
     matcher = load_commands(pack)
     keybinds = load_keys(find_install(current)).keybinds

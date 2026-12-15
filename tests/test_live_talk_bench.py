@@ -100,3 +100,20 @@ def test_a_brain_error_presses_nothing_and_says_so() -> None:
     tycho, said = dry(FakeBrain(BrainError("no answer")))
     assert asyncio.run(tycho("do the thing with the stuff")) == "I couldn't do that."
     assert not any("would press" in s for s in said)
+
+
+def test_the_brain_is_openrouters_where_its_key_is_stored() -> None:
+    from tycho import settings
+
+    current = settings.Settings()
+    assert lt.with_brain(current, "openrouter", True).brain_provider == "openrouter"
+    assert lt.with_brain(current, "openrouter", False) is current
+    assert lt.with_brain(current, "settings", True) is current
+    assert lt.with_brain(current, "anthropic", True).brain_provider == "anthropic"
+
+
+def test_sounds_in_brackets_are_not_words() -> None:
+    import live_voice_services as live
+
+    assert live._words_only("[lip smack] Gear  down") == "Gear down"  # pyright: ignore[reportPrivateUsage, reportUnknownMemberType]
+    assert live._words_only("[lip smack ]Mini mode") == "Mini mode"  # pyright: ignore[reportPrivateUsage, reportUnknownMemberType]
