@@ -19,7 +19,8 @@ service to speak. "Confirm" after a question is only acknowledged.
 The look-ups are real, and some write (the fleet, the notes about the player). So the
 talk runs on a copy of Tycho's settings folder, thrown away at the end:
 ``--real-files`` to write the real ones. The brain is asked for answers made for the
-ear, a sentence or two: ``--answers as-written`` for the answers play gets.
+ear, a sentence or two: ``--answers as-written`` for the answers play gets. It keeps
+the last 8 exchanges for 5 minutes: ``--remembers as-in-play`` for play's half-minute.
 
 Paid: the service by the minute (about 5 to 8 cents at December 2026 list prices) and
 the brain as in play (about $0.0002 a request). Ten minutes is under a dollar.
@@ -53,6 +54,11 @@ FOR_THE_EAR = " (Answer for the ear: one or two short sentences, no lists.)"
 beside them; spoken whole they ran 20 seconds and were cut off (15 December 2026)."""
 FOLLOW_UP_SECONDS = 30.0
 """How long the last few exchanges go with the next request, as in play (ADR 14)."""
+IN_PLAY = (FOLLOW_UP_SECONDS, 3)
+IN_A_TALK = (300.0, 8)
+"""Seconds and exchanges kept in a talk. With play's half-minute and three, Tycho had
+forgotten its own cobalt run by the time it was asked "do I do it or not?" (15 December
+2026)."""
 
 
 class Talker(Protocol):
@@ -76,10 +82,12 @@ class Dry:
         said: Callable[[str], None] = print,
         now: Callable[[], float] = time.monotonic,
         asking: str = "",
+        keeps: tuple[float, int] = IN_PLAY,
     ) -> None:
         self.brain, self.matcher, self.keybinds, self.pack = brain, matcher, keybinds, pack
         self.lexicon = Lexicon.default(pack)
         self.said, self.now, self.asking = said, now, asking
+        self.seconds, self.exchanges = keeps
         self.recent: list[tuple[float, Exchange]] = []
         self.waiting: str = ""
         """What a "confirm" would press, if Tycho just asked."""
@@ -88,7 +96,7 @@ class Dry:
         started = self.now()
         line = await self._answer(heard)
         self.said(f'  tycho ({self.now() - started:.1f} s): "{line}"')
-        self.recent = [*self.recent[-2:], (self.now(), Exchange(heard, line))]
+        self.recent = [*self.recent, (self.now(), Exchange(heard, line))][-self.exchanges :]
         return line
 
     async def _answer(self, heard: str) -> str:
@@ -110,7 +118,7 @@ class Dry:
             self.said("  the instant lane knows this phrase")
             return self._plan(routed.commands, "")
         assert self.brain is not None  # noqa: S101 - route gives ToBrain only with a brain
-        cutoff = self.now() - FOLLOW_UP_SECONDS
+        cutoff = self.now() - self.seconds
         recent = tuple(exchange for at, exchange in self.recent if at >= cutoff)
         keys = own_keys(routed.matched, self.keybinds) if routed.matched else ""
         try:
@@ -183,6 +191,12 @@ def _arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="ask the brain for a sentence or two, or take the answers play gets",
     )
     parser.add_argument(
+        "--remembers",
+        choices=["a-talk", "as-in-play"],
+        default="a-talk",
+        help="the last 8 exchanges for 5 minutes, or play's 3 for half a minute",
+    )
+    parser.add_argument(
         "--real-files", action="store_true", help="let look-ups write your real fleet and notes"
     )
     return parser.parse_args(argv)
@@ -223,7 +237,8 @@ async def _talk(
         raise SystemExit("No brain key stored, so there is nothing to talk to. See tycho check.")
     await brain.warm(keybinds)
     asking = FOR_THE_EAR if args.answers == "for-the-ear" else ""
-    tycho = Dry(brain, matcher, keybinds, pack, asking=asking)
+    keeps = IN_A_TALK if args.remembers == "a-talk" else IN_PLAY
+    tycho = Dry(brain, matcher, keybinds, pack, asking=asking, keeps=keeps)
     talker: Talker = live.talker(args.service, elevenlabs_agent=args.elevenlabs_agent)
     print(f"Talking to {talker.name}. Nothing is pressed. Wear headphones. Ctrl+C to stop.")
     try:

@@ -145,3 +145,21 @@ def test_a_talk_writes_a_copy_of_the_players_files(
     assert paths.config_dir() == copy != real
     (paths.config_dir() / "fleet.toml").write_text("ships = ['Golem']", encoding="utf-8")
     assert (real / "fleet.toml").read_text(encoding="utf-8") == "ships = []"
+
+
+def test_a_talk_keeps_more_of_the_conversation_than_play() -> None:
+    """15 December 2026: "do I do it or not?" came 40 seconds after the cobalt run, and
+    Tycho had nothing to go on."""
+    clock = Clock()
+    brain = FakeBrain(Reply("Cobalt."), Reply("Yes."), Reply("Yes."))
+    matcher = CommandMatcher.default(pack=PACK)
+    talk = lt.Dry(
+        brain, matcher, KEYBINDS, PACK, said=lambda _: None, now=clock, keeps=lt.IN_A_TALK
+    )
+    asyncio.run(talk("what should I haul"))
+    clock.at = 40.0
+    asyncio.run(talk("so do I do it or not"))
+    assert [e.said for e in brain.asked[1].recent] == ["what should I haul"]
+    clock.at = 400.0
+    asyncio.run(talk("so do I do it or not"))
+    assert brain.asked[2].recent == ()
