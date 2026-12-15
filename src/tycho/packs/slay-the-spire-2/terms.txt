@@ -1,0 +1,33 @@
+# Slay the Spire 2 words that general speech-to-text models get wrong.
+# One term per line, in its canonical spelling. Lines starting with # are ignored.
+# Written by hand: the game's own words, no card text (see pack.toml).
+
+# Characters
+Ironclad
+Silent
+Defect
+Regent
+Necrobinder
+Osty
+Neow
+
+# Places and acts
+Spire
+Overgrowth
+Underdocks
+
+# The game's ideas
+Ancient
+Ascension
+elite
+relic
+potion
+intent
+block
+exhaust
+ethereal
+innate
+retain
+upgrade
+Strike
+Defend

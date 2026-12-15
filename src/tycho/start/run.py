@@ -23,13 +23,13 @@ from tycho.runtime.messages import Result
 from tycho.runtime.recent import Recent
 from tycho.settings import Settings, SettingsError
 from tycho.start.assemble import (
+    SpeechModel,
     build_session,
     game_pack,
     game_state_for,
     learning_for,
     load_commands,
     load_keybinds,
-    load_transcriber,
     watch_for_callouts,
     watch_for_games,
 )
@@ -181,6 +181,8 @@ def _run(
     """Games that didn't start this run: never switched to by themselves again (#481)."""
     arrived = ""
     """Said once, as Tycho starts after switching games by itself (#481)."""
+    speech = SpeechModel()
+    """Loaded at the first start, kept for every restart after it."""
     if crashed is not None:
         notices.append(crashes.STOPPED.format(file=crashed))
         log.warning("%s", notices[0])
@@ -197,6 +199,7 @@ def _run(
                 try_it=try_it,
                 skip=frozenset(skip),
                 arrived=arrived,
+                speech=speech,
             )
         except GAME_ERRORS as e:
             if previous is None or previous.game == current.game:
@@ -272,6 +275,7 @@ def _start(
     try_it: bool = False,
     skip: frozenset[str] = frozenset(),
     arrived: str = "",
+    speech: SpeechModel | None = None,
 ) -> int:
     """Everything after setup: the speech model, the keybinds, the Tile, the
     microphone, then listening. ``RESTART`` if the window asked to start again;
@@ -313,7 +317,8 @@ def _start(
         starting.doing("Reading your keybinds")
     # A pack with no keybinds part (an advisor, #191) has none to read, and no game folder.
     store = load_keybinds(current, bindings) if pack.parts.keybinds is not None else None
-    transcriber = load_transcriber(current, starting.doing if starting is not None else None)
+    speech = speech or SpeechModel()  # kept by ``_run`` across restarts
+    transcriber = speech.get(current, starting.doing if starting is not None else None)
     action_log = FileActionLog()
     log.info("Action log: %s", action_log.path)
     feedback = SoundFeedback(SoundDevicePlayer(), current.feedback_volume)

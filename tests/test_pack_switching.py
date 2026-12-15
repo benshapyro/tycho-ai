@@ -40,6 +40,13 @@ def test_the_game_setting_lists_each_pack_with_its_mode_and_why(path: Path) -> N
             "accent": "#9fd8ff",  # Tycho's own
         },
         {
+            "id": "slay-the-spire-2",
+            "name": "Slay the Spire 2",
+            "mode": "advisor",
+            "why": built_in("slay-the-spire-2").why,
+            "accent": "#e2725b",
+        },
+        {
             "id": "wow-forever",
             "name": "World of Warcraft: Forever",
             "mode": "advisor",

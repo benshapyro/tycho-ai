@@ -1,0 +1,17 @@
+# The secret scan's rules (CI's "Secret scan" step, gitleaks 8.30): gitleaks' own, plus
+# the fake keys our tests use on purpose. Allow a fake by its exact value, never by path
+# or by rule, so a real key pasted into a test is still caught.
+title = "Tycho"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake keys and tokens in tests"
+regexes = [
+  '''^abcdef123456$''',
+  '''^abcdef1234567890$''',
+  '''^sk_0123456789abcdef0123456789abcdef$''',
+  '''^sk-or-v1-from-the-environment-0000$''',
+  '''^RSI_Andromeda_BIS2950$''',
+]

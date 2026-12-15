@@ -14,6 +14,9 @@ name: Claude Code Review
 # opened or marked ready, and again only when the `claude-review` label is added (the
 # label is taken off after, to be added again). Fix everything from one review in one
 # push, then add the label if the fixes were substantial.
+#
+# What blocks a merge (2026-12-14): only High findings, as docs/review-severity.md
+# defines them. Medium and Low go in the summary, for one from-review issue per PR.
 
 on:
   pull_request:
@@ -85,21 +88,23 @@ jobs:
             3. Verify each candidate before you report it: read the code again, follow the
                values, and write the concrete inputs or steps that make it fail. Drop anything
                you can't show going wrong.
-            4. Sort what's left (AGENTS.md "Reviews"):
-               - Blocking: it breaks a player's normal path, a safety rule, security or
-                 their keys. Post each as an inline comment on its line with
-                 mcp__github_inline_comment__create_inline_comment (confirmed: true): what's
-                 wrong, the failure scenario, and the fix if it's clear. Unresolved inline
-                 comments block the merge, so post only blocking ones there.
-               - Not blocking: edge cases, rare platforms, wording, tidying, weak tests.
-                 Don't comment inline; list them in the summary, each ready to become a
-                 GitHub issue (a title and two lines).
+            4. Sort what's left by docs/review-severity.md (read it first; when a finding
+               fits two levels, pick the higher):
+               - High: a wrong key press, a key or secret leak, a crash or a dead normal
+                 path, lost player data, a privacy or licence break. Post each as an inline
+                 comment on its line with mcp__github_inline_comment__create_inline_comment
+                 (confirmed: true): what's wrong, the failure scenario, and the fix if it's
+                 clear. Unresolved inline comments block the merge, so post only High ones
+                 there.
+               - Medium and Low: don't comment inline. List them in the summary, Medium
+                 first, written so they can go into one GitHub issue for this PR (a title
+                 and two lines each). Leave out a Low that isn't worth reading.
             5. If this PR has earlier review threads (`gh api graphql` for
                pullRequest.reviewThreads), check each unresolved one against the code now.
                Resolve those the code has fixed (the resolveReviewThread mutation) and say
                which in the summary; leave the rest open.
             6. Then post one summary with `gh pr comment <n> --body "..."`:
-               - "## Code review", then "Blocking" and "Not blocking" (or "No bugs found").
+               - "## Code review", then "High", "Medium" and "Low" (or "No bugs found").
                - "Read:" the files you read in full.
                - "Couldn't:" any command or tool that failed or was denied, and what you
                  couldn't check because of it. If you couldn't read the diff or a changed
