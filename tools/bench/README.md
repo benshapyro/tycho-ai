@@ -10,6 +10,7 @@ Install the extra packages these tools need with `uv sync --group bench`.
 | Fast-path commands | `commands_report.py` | none |
 | Speech model's graphics memory | `gpu_memory.py` | none |
 | Look-up times (live UEX and Wiki API) | `lookup_times.py` | none |
+| Live voice services side by side | `live_voice.py` | openai, google, elevenlabs |
 | The local game library against the online look-ups (#740) | `library_times.py` | none |
 | What learning the player's words would do (#51) | `learning_report.py` | none |
 | Language model ("brain") | `brain_report.py` | `anthropic`, optionally `cerebras` |
@@ -198,3 +199,34 @@ uv run python tools/bench/learning_report.py --log tycho.jsonl      # a play ses
 Without `--log` it plays the pack's eval cases as a player who says yes to every offer: each request for one command that the fast path can't match today is shown to the learner as the brain pressing it, what the learner offers is learned through the real write path, and then every case, every fast-path expectation (`tools/spike/expected.toml`) and every line of ordinary speech is routed again. **Wrong presses after learning** must stay at zero; `tests/test_learning_eval.py` holds that on every push. On 13 December 2026: 428 cases, 27 the slow way, 11 learned, 16 refused by the rules (11 of them sentences over five words), 0 wrong.
 
 With `--log` it replays a session's log (one kept with `keep_transcripts` on) and prints what Tycho would have offered, and how long presses took by way of the brain and on the fast path. On the maintainer's two sessions of 26 and 27 November it finds three: "binding mode" and "miny mode" for mining mode, and "cross landing" for request landing; presses by way of the brain took 2,777 ms at the median, fast-path presses 245 ms.
+
+## Live voice services side by side
+
+`live_voice.py` plays the 20 lines in `live_lines.toml` to each live voice service as a microphone would, and reports how soon each answers, whether it asked Tycho when it had to, whether it made an answer up, and whether it passed Tycho's reply on. Tycho is a stand-in that waits `--tycho-seconds` (1.2 by default) and gives each line's fixed reply, so nothing is pressed and no game is needed.
+
+It has not been run against the real services yet: the adapters (`live_voice_services.py`) were written from each provider's documents on 14 December 2026, and the cloud has no keys for them. The first run on the PC is expected to find wrong guesses; `recordings/live_voice.events.jsonl` keeps every event each service sent.
+
+```
+uv run python -m tycho.credentials set openai      # asks for the key, hidden
+uv run python -m tycho.credentials set google
+uv run python tools/bench/live_voice.py --make-audio
+uv run --with websockets --with google-genai python tools/bench/live_voice.py --only gear-polite
+uv run --with websockets --with google-genai python tools/bench/live_voice.py
+```
+
+- **Paid.** `--make-audio` speaks the lines once with the ElevenLabs key Tycho already has (about 600 characters). A full run is two to three minutes of talk a service: under 50 cents for all three at list prices. Try one line with `--only` first.
+- **ElevenLabs needs an agent** made once in the maintainer's account: the instructions in `live_voice.INSTRUCTIONS`, George's voice, PCM at 16 kHz in and out, and one client tool `ask_tycho` with a text parameter `request` that waits for its answer. Pass its id with `--elevenlabs-agent`. An agent's own model can't be Tycho's brain: ElevenLabs calls a custom model at a web address, and Tycho's brain runs on the player's PC.
+- **The lines are spoken by a voice model**, not a person at a microphone in a noisy room. The second step, once one service is ahead, is the maintainer talking to it.
+
+### Talking to one yourself
+
+`live_talk.py` is the second step: the maintainer at his own microphone, talking to one service, with Tycho's real path behind it (the game's words, the built-in phrases, the brain the settings pick with its look-ups, then the session's own planning and safety gate). Nothing is pressed: what Tycho would have pressed is printed. Wear headphones, or the service hears itself.
+
+```
+uv run --with websockets python tools/bench/live_talk.py gpt-live
+uv run --with websockets python tools/bench/live_talk.py elevenlabs-agent --elevenlabs-agent AGENT_ID
+```
+
+It ends by itself after `--minutes` (10 by default), or on Ctrl+C. Paid: the service by the minute and the brain as in play; ten minutes is under a dollar. The talk loops (`converse` in `live_voice_services.py`) follow the adapters that ran on 14 December 2026, and the maintainer talked to both on 15 December 2026.
+
+The talk runs on a copy of Tycho's settings folder, so a look-up that writes (the fleet, the notes about the player) can't change the real files; `--real-files` turns that off. The brain is asked for an answer made for the ear, a sentence or two; `--answers as-written` gives the answers play gets.

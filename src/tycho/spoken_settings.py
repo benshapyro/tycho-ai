@@ -184,6 +184,13 @@ def check_rule(name: str, before: object, after: object) -> None:
         raise Refused(f"{name} only goes down or off by voice; to turn it {word}, change it {how}")
 
 
+def loosens(name: str, before: object, after: object) -> bool:
+    """Whether changing ``name`` from ``before`` to ``after`` raises a safeguard or shares
+    more (a ``lower_only`` setting going up or on): never by voice, and never by a
+    command or a file change under a running Tycho either (#196)."""
+    return settings.rule(name)["voice"] == "lower_only" and _raises(before, after)
+
+
 def _raises(before: object, after: object) -> bool:
     if isinstance(after, bool) and (before is None or isinstance(before, bool)):
         return after and not before  # None is off: never asked, so nothing is sent

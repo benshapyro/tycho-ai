@@ -34,6 +34,7 @@ from tycho.start.assemble import (
     watch_for_games,
 )
 from tycho.start.bind import bind_command
+from tycho.start.outside import Outside, Tracked
 from tycho.start.serve import serve
 from tycho.stt import ModelError
 from tycho.voice.choice import load_speaker
@@ -339,7 +340,7 @@ def _start(
     speaker = Pronouncing(voice, address) if voice is not None else None
     # What a setting changed by voice changes in the running session (#111). A name
     # missing here applies at the next start; the session is added once it's built.
-    live: Live = {"feedback_volume": lambda v: feedback.set_volume(_float(v))}
+    live = Tracked({"feedback_volume": lambda v: feedback.set_volume(_float(v))})
     if speaker is not None and pack.window and sys.platform == "win32":
         speaker = _ducking(speaker, pack.window, current, live)  # the game down (#570)
     if isinstance(voice, ElevenLabsSpeaker):
@@ -359,6 +360,7 @@ def _start(
     recent = Recent()  # Home's last exchanges: memory only (ADR 17)
     matcher = load_commands(pack)  # shared with what Tycho learns of the player's words (#51)
     school = learning_for(pack, matcher, display, spoken=speaker is not None)
+    outside = Outside(current, live, matcher, pack)  # files changed outside Tycho (#196)
     history = kept(current.keep_history is True)  # on the PC, only if they said yes (#484)
     follow(live, history)
 
@@ -435,7 +437,7 @@ def _start(
                     live,
                     display,
                     requests,
-                    serve=lambda stop: serve(session, store, stop, callouts, switch),
+                    serve=lambda stop: serve(session, store, stop, callouts, switch, outside),
                     reopen=reopen,
                     windowed=WINDOWED,
                     recent=recent.exchanges,
@@ -447,7 +449,7 @@ def _start(
                     return 1
                 restart = outcome == "restart"
             else:
-                asyncio.run(serve(session, store, callouts=callouts))
+                asyncio.run(serve(session, store, callouts=callouts, outside=outside))
         finally:
             action_log.close()
             history.close()

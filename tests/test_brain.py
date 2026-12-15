@@ -1267,6 +1267,18 @@ def test_an_empty_card_with_a_line_to_say_is_said_without_the_card() -> None:
     )
 
 
+@pytest.mark.parametrize("kind", [None, ""])
+def test_a_card_with_no_kind_and_a_line_to_say_is_said(kind: str | None) -> None:
+    """#786: "tell me about the Cutlass Black" came back as a card with no kind, and the
+    player heard "I couldn't do that" instead of the answer in its line."""
+    args = {k: v for k, v in _CARD.items() if k != "kind"} | (
+        {} if kind is None else {"kind": kind}
+    )
+    assert parse_tool_call("show_card", args, ACTIONS, SEQUENCES) == Reply(
+        "Best is Everus Harbor at 3,048."
+    )
+
+
 @pytest.mark.parametrize("say", ["unused", "N/A."])
 def test_a_card_with_a_placeholder_line_still_shows(say: str) -> None:
     """#669: a good card with say "unused" was the error sound and no card (after

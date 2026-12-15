@@ -96,7 +96,12 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PT", "S"]
 include = ["src", "tests", "tools"]
 extraPaths = ["src", "tools/bench", "tools/spike/tile"]  # scripts that import their neighbours
 # Engine scripts run in their own environments (PEP 723), so their imports aren't installed here.
-exclude = ["tools/bench/engines", "tools/bench/tts/kokoro_tts.py", "tools/spike/tile/engine_qt.py"]
+exclude = [
+    "tools/bench/engines",
+    "tools/bench/live_voice_services.py",  # the providers' packages come with `uv run --with`
+    "tools/bench/tts/kokoro_tts.py",
+    "tools/spike/tile/engine_qt.py",
+]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 

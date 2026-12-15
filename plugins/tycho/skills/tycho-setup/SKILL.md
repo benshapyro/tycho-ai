@@ -56,7 +56,7 @@ Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTA
 - If the user downloaded it in a browser, SmartScreen says "unknown publisher" because the installer isn't code-signed yet. They choose **More info**, then **Run anyway**.
 - An upgrade keeps the user's settings, keys, commands and speech model.
 
-`tycho check --json`, `tycho model download` and `tycho actions` need Tycho 0.3.1 or newer. With an older version, upgrade first.
+`tycho check --json`, `tycho model download` and `tycho actions` need Tycho 0.3.1 or newer. With an older version, upgrade first. The `settings` and `phrases` commands (below, and in the `tycho-commands` skill) need Tycho 1.1 or newer; with an older one, make the same change in `%APPDATA%\tycho\settings.toml`, keeping the lines already there.
 
 ## 3. Check, and fix what it reports
 
@@ -103,13 +103,14 @@ Tell the user to press and release the button within 30 seconds, then close the 
 
 ### Star Citizen not found (finding "Star Citizen")
 
-Ask where the game is installed. The folder they give holds `Data.p4k`, for example `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE`. Add it to `%APPDATA%\tycho\settings.toml`, keeping any lines already there:
+Ask where the game is installed. The folder they give holds `Data.p4k`, for example `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE`. Give it to Tycho, which checks the game is there before saving it:
 
-```toml
-game_root = 'D:\Games\StarCitizen\LIVE'
+```powershell
+$tycho = "$env:LOCALAPPDATA\Programs\Tycho\tycho.exe"
+& $tycho settings set game_root 'D:\Games\StarCitizen\LIVE'
 ```
 
-Use single quotes, so the backslashes are kept as written. To use PTU's keybinds instead of LIVE's, add `game_channel = "PTU"`.
+To use PTU's keybinds instead of LIVE's, run `tycho settings set game_channel PTU` first.
 
 ### Speech model (finding "Speech model")
 
@@ -124,7 +125,7 @@ This takes a few minutes. If the connection drops, run it again and it continues
 
 ### Graphics card (finding "Speech recognition")
 
-Speech recognition runs on the processor by default, so the game keeps the graphics card: Tycho on the same card was behind GPU crashes in games (#188). Only suggest the card if the user asks for faster recognition and accepts that risk; they set `transcription_device = "gpu"` first. If the finding's `fix` is then `tycho gpu install`, the card can recognise speech about 10x faster after a one-time 1.2 GB download. Ask, then run:
+Speech recognition runs on the processor by default, so the game keeps the graphics card: Tycho on the same card was behind GPU crashes in games (#188). Only suggest the card if the user asks for faster recognition and accepts that risk; run `tycho settings set transcription_device gpu` for them first. If the finding's `fix` is then `tycho gpu install`, the card can recognise speech about 10x faster after a one-time 1.2 GB download. Ask, then run:
 
 ```powershell
 $tycho = "$env:LOCALAPPDATA\Programs\Tycho\tycho.exe"
@@ -149,7 +150,7 @@ Start-Process cmd -ArgumentList "/k", "`"`"$tycho`" check`""
 Tell them it listens to the microphone for a few seconds (they should say something), then asks them to switch to Star Citizen within 10 seconds (the game should be running). Ask them what it said, or what it put at the end.
 
 - A microphone that hears nothing is usually muted, or Windows is blocking desktop apps from it (Settings, Privacy & security, Microphone).
-- To use a microphone other than the Windows default, set `microphone = "<part of its name>"` in `settings.toml`.
+- To use a microphone other than the Windows default, run `tycho settings set microphone <part of its name>`. It answers with the connected ones if that isn't exactly one of them. `tycho settings set microphone default` goes back to Windows' own.
 
 ## 5. Optional: Discord, and the user's own words
 
@@ -165,7 +166,7 @@ When the user is ready, start Tycho. It has no terminal: its star appears by the
 Start-Process "$env:LOCALAPPDATA\Programs\Tycho\tycho-app.exe"
 ```
 
-If setup's Privacy step is still open, leave it to them: it asks whether to send crash reports, whether Tycho may look at the game window when asked, and whether to keep a history. Each is off until they say yes; never answer these for them, in the window or in `settings.toml`.
+If setup's Privacy step is still open, leave it to them: it asks whether to send crash reports, whether Tycho may look at the game window when asked, and whether to keep a history. Each is off until they say yes; never answer these for them, in the window or in `settings.toml`; `tycho settings set` refuses to.
 
 From then on they start it from Start, **Tycho**. Opening it again while it runs brings up its window, as does clicking the star. Tell them how it works:
 
@@ -184,6 +185,21 @@ Give the user a short summary:
 - the push-to-talk button;
 - where speech recognition runs;
 - anything left to do.
+
+## Changing a setting for them, at any time
+
+Never hand-edit `settings.toml` when a command can do it: the commands use the same checks as Tycho's window, and a Tycho that's running takes the change up within a few seconds.
+
+```powershell
+$tycho = "$env:LOCALAPPDATA\Programs\Tycho\tycho.exe"
+& $tycho settings get --json
+& $tycho settings get tile_corner --json
+& $tycho settings set tile_corner bottom left --json
+```
+
+- `get` lists every setting with its `name`, `label`, `description`, `value`, and its `choices` or `minimum` and `maximum`. `command` says what you may do: `yes`, `lower_only`, or the command that chooses it (`tycho bind`).
+- `set` takes on or off, a number (`0.4` or `40%`), one of the choices, or text. It answers `ok`, and `applies`: `now` (the running Tycho takes it up), `restart` (Tycho is running, and this one needs it started again: tell the user) or `start` (Tycho isn't running). When `ok` is false, `problem` says why in plain words: tell the user that, and don't work around it.
+- **A safeguard or a privacy choice only goes down or off from the command line** (`lower_only`: key actions, the time to say confirm, web search, memory, history, transcripts, crash reports, looking at the screen, update checks). Turning one up or on is the user's own choice, made in Tycho's window. The answer has `needs_player: true`: tell them where the switch is (Settings, then Safety or Privacy), and never edit `settings.toml` to get around it.
 
 ## Where things are
 
