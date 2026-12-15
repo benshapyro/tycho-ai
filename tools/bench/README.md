@@ -217,4 +217,6 @@ uv run --with websockets python tools/bench/live_talk.py gpt-live
 uv run --with websockets python tools/bench/live_talk.py elevenlabs-agent --elevenlabs-agent AGENT_ID
 ```
 
-It ends by itself after `--minutes` (10 by default), or on Ctrl+C. Paid: the service by the minute and the brain as in play; ten minutes is under a dollar. The talk loops (`converse` in `live_voice_services.py`) follow the adapters that ran on 14 December 2026, but the microphone and headphone part has not been run yet.
+It ends by itself after `--minutes` (10 by default), or on Ctrl+C. Paid: the service by the minute and the brain as in play; ten minutes is under a dollar. The talk loops (`converse` in `live_voice_services.py`) follow the adapters that ran on 14 December 2026, and the maintainer talked to both on 15 December 2026.
+
+The talk runs on a copy of Tycho's settings folder, so a look-up that writes (the fleet, the notes about the player) can't change the real files; `--real-files` turns that off. The brain is asked for an answer made for the ear, a sentence or two; `--answers as-written` gives the answers play gets.

@@ -16,17 +16,25 @@ look-ups, then the session's own planning and safety gate. **Nothing is pressed.
 What Tycho would have pressed is printed, and the line it would say goes back for the
 service to speak. "Confirm" after a question is only acknowledged.
 
+The look-ups are real, and some write (the fleet, the notes about the player). So the
+talk runs on a copy of Tycho's settings folder, thrown away at the end:
+``--real-files`` to write the real ones. The brain is asked for answers made for the
+ear, a sentence or two: ``--answers as-written`` for the answers play gets.
+
 Paid: the service by the minute (about 5 to 8 cents at December 2026 list prices) and
 the brain as in play (about $0.0002 a request). Ten minutes is under a dollar.
 """
 
 import argparse
 import asyncio
+import os
+import shutil
 import time
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Protocol
 
-from tycho import credentials, safety, settings
+from tycho import credentials, paths, safety, settings
 from tycho.brain import BrainError, BrainRequest, Exchange, Reply
 from tycho.commands import Command, CommandMatcher
 from tycho.commands.keys import own_keys
@@ -40,6 +48,9 @@ from tycho.runtime.routing import NotUnderstood, Picked, Reserved, from_brain
 
 NOTHING_FOR_IT = "There's nothing for me to do with that right now."
 """For the session's own words (\"confirm\", \"cancel\", \"say that again\") in a talk."""
+FOR_THE_EAR = " (Answer for the ear: one or two short sentences, no lists.)"
+"""Added to what the brain is asked in a talk. Play's answers are written for a Tile
+beside them; spoken whole they ran 20 seconds and were cut off (15 December 2026)."""
 FOLLOW_UP_SECONDS = 30.0
 """How long the last few exchanges go with the next request, as in play (ADR 14)."""
 
@@ -64,10 +75,11 @@ class Dry:
         *,
         said: Callable[[str], None] = print,
         now: Callable[[], float] = time.monotonic,
+        asking: str = "",
     ) -> None:
         self.brain, self.matcher, self.keybinds, self.pack = brain, matcher, keybinds, pack
         self.lexicon = Lexicon.default(pack)
-        self.said, self.now = said, now
+        self.said, self.now, self.asking = said, now, asking
         self.recent: list[tuple[float, Exchange]] = []
         self.waiting: str = ""
         """What a "confirm" would press, if Tycho just asked."""
@@ -103,7 +115,7 @@ class Dry:
         keys = own_keys(routed.matched, self.keybinds) if routed.matched else ""
         try:
             decision = await self.brain.decide(
-                BrainRequest(corrected.for_brain, self.keybinds, recent, keys)
+                BrainRequest(corrected.for_brain + self.asking, self.keybinds, recent, keys)
             )
             if isinstance(decision, Reply):
                 return decision.text
@@ -140,6 +152,19 @@ def with_brain(current: settings.Settings, wanted: str, openrouter_key: bool) ->
     return current.model_copy(update={"brain_provider": wanted})
 
 
+def scratch(to: Path) -> Path:
+    """A copy of Tycho's settings folder in ``to``, and Tycho pointed at it from here
+    on, so a look-up that writes (the fleet, the notes) changes the copy. The first talk
+    added four ships to the maintainer's real fleet (15 December 2026)."""
+    real, copy = paths.config_dir(), to / paths.APP
+    if real.is_dir():
+        shutil.copytree(real, copy)
+    else:
+        copy.mkdir(parents=True)
+    os.environ["TYCHO_CONFIG_DIR"] = str(copy)
+    return copy
+
+
 def _arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("service", choices=["gpt-live", "elevenlabs-agent"])
@@ -151,13 +176,21 @@ def _arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default="openrouter",
         help="whose key the brain uses; openrouter unless it has no key stored",
     )
+    parser.add_argument(
+        "--answers",
+        choices=["for-the-ear", "as-written"],
+        default="for-the-ear",
+        help="ask the brain for a sentence or two, or take the answers play gets",
+    )
+    parser.add_argument(
+        "--real-files", action="store_true", help="let look-ups write your real fleet and notes"
+    )
     return parser.parse_args(argv)
 
 
 async def main(argv: Sequence[str] | None = None) -> None:
-    import live_voice_services as live
+    import tempfile
 
-    from tycho.brain_choice import load_brain
     from tycho.games import find_install, load_keys
     from tycho.packs import STAR_CITIZEN, as_run, built_in
     from tycho.start.assemble import load_commands
@@ -168,11 +201,29 @@ async def main(argv: Sequence[str] | None = None) -> None:
     pack = as_run(built_in(STAR_CITIZEN), key_actions=True)
     matcher = load_commands(pack)
     keybinds = load_keys(find_install(current)).keybinds
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        if not args.real_files:
+            print(f"Your fleet, notes and settings: a copy in {scratch(Path(folder))}")
+        await _talk(args, current, matcher, keybinds, pack)
+
+
+async def _talk(
+    args: argparse.Namespace,
+    current: settings.Settings,
+    matcher: CommandMatcher,
+    keybinds: Keybinds,
+    pack: GamePack,
+) -> None:
+    import live_voice_services as live
+
+    from tycho.brain_choice import load_brain
+
     brain = load_brain(matcher, current, pack=pack)
     if brain is None:
         raise SystemExit("No brain key stored, so there is nothing to talk to. See tycho check.")
     await brain.warm(keybinds)
-    tycho = Dry(brain, matcher, keybinds, pack)
+    asking = FOR_THE_EAR if args.answers == "for-the-ear" else ""
+    tycho = Dry(brain, matcher, keybinds, pack, asking=asking)
     talker: Talker = live.talker(args.service, elevenlabs_agent=args.elevenlabs_agent)
     print(f"Talking to {talker.name}. Nothing is pressed. Wear headphones. Ctrl+C to stop.")
     try:

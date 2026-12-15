@@ -5,6 +5,8 @@ import asyncio
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests.fakes.fake_brain import FakeBrain
 from tests.test_runtime import KEYBINDS
 from tycho.brain import BrainError, Reply, RunActions
@@ -117,3 +119,29 @@ def test_sounds_in_brackets_are_not_words() -> None:
 
     assert live._words_only("[lip smack] Gear  down") == "Gear down"  # pyright: ignore[reportPrivateUsage, reportUnknownMemberType]
     assert live._words_only("[lip smack ]Mini mode") == "Mini mode"  # pyright: ignore[reportPrivateUsage, reportUnknownMemberType]
+
+
+def test_the_brain_is_asked_for_an_answer_for_the_ear() -> None:
+    brain = FakeBrain(Reply("The Prospector."))
+    said: list[str] = []
+    matcher = CommandMatcher.default(pack=PACK)
+    tycho = lt.Dry(brain, matcher, KEYBINDS, PACK, said=said.append, now=Clock(), asking=" (short)")
+    asyncio.run(tycho("what is a good mining ship"))
+    assert brain.asked[0].text == "what is a good mining ship (short)"
+    asyncio.run(tycho("gear down"))  # the instant lane never sees the note
+    assert any("would press: v_toggle_landing_system" in s for s in said)
+
+
+def test_a_talk_writes_a_copy_of_the_players_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tycho import paths
+
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "fleet.toml").write_text("ships = []", encoding="utf-8")
+    monkeypatch.setenv("TYCHO_CONFIG_DIR", str(real))
+    copy = lt.scratch(tmp_path / "copy")
+    assert paths.config_dir() == copy != real
+    (paths.config_dir() / "fleet.toml").write_text("ships = ['Golem']", encoding="utf-8")
+    assert (real / "fleet.toml").read_text(encoding="utf-8") == "ships = []"

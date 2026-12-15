@@ -26,6 +26,7 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 - A phrase you add or remove on the What to say page works on your very next request. Before, it applied the next time Tycho started. ([#51](https://github.com/benshapyro/tycho-ai/issues/51))
 
 ### Fixed
+- A question sometimes got "I couldn't do that" when Claude sent its answer as a card without saying which kind. Tycho now says the answer. ([#786](https://github.com/benshapyro/tycho-ai/issues/786))
 - Words about missiles ("launch missiles", "missiles away") can never engage the quantum drive. When Claude picks the quantum drive for words that don't name it, Tycho asks what you meant instead of asking you to confirm the jump. "Engage quantum", "jump" and "punch it" work as before. ([#756](https://github.com/benshapyro/tycho-ai/issues/756))
 
 ## [1.0.0] - 2026-12-09
