@@ -1,6 +1,6 @@
 # 20. Tycho is for Star Citizen only
 
-Date: 2026-12-27 · Status: proposed (the maintainer agreed to the direction on 27 December 2026; this text waits for his approval). Supersedes ADR 18's goal of serving more than one game and its two amendments of 13 December 2026 (switching games by itself, and Slay the Spire 2). Amends [ADR 8](0008-packs-and-connections.md), [ADR 15](0015-knowledge.md) and [ADR 18](0018-game-packs.md).
+Date: 2026-12-27 · Status: accepted (the maintainer agreed to the direction and approved this text on 27 December 2026, #788). Supersedes ADR 18's goal of serving more than one game and its two amendments of 13 December 2026 (switching games by itself, and Slay the Spire 2). Amends [ADR 8](0008-packs-and-connections.md), [ADR 15](0015-knowledge.md) and [ADR 18](0018-game-packs.md).
 
 ## Context
 
