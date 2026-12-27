@@ -192,7 +192,7 @@ Some "power user" automation requests will be declined by design.
 
 ## Amendment, 27 December 2026: reading the game's local telemetry
 
-*Status: proposed. The maintainer decides (#689).*
+*Status: accepted. The maintainer approved this text on 27 December 2026 (decision card, "Approve as written", #689).
 
 **Context.** Star Citizen Alpha 5.0 (live since 18 December 2026) has an official, local telemetry feed. It runs over gRPC on `127.0.0.1:2942`, sends about 20 frames a second, and is off until the player turns on Game Telemetry in the game's options and sets a passphrase. It shows what Tycho couldn't see before: gear, doors, lights, power, engines, shields, weapons and master mode. RSI publishes its schema in the official SDK (github.com/cig-oss/starcitizen-sdk) under its Star Citizen Developer Terms and Licence. The maintainer accepted those terms on 27 December 2026, after ADR 20 made Tycho Star Citizen only and free. The feed also accepts game actions (`TriggerGameAction`).
 
