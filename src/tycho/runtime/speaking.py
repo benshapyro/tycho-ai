@@ -158,11 +158,11 @@ class Speaking:
             if speaker is not None:
                 self.start(speaker, result.detail, lambda: None)
         elif speaker is not None and speak:
-            ended = result.done or result.status == "replied"
+            ended = _ended(result)
             self.start(speaker, result.say, feedback.done if ended else feedback.not_done)
         elif result.status == "asking" and speaker is not None and result.question:
             self.start(speaker, result.question, feedback.ask)
-        elif result.done or result.status == "replied":
+        elif _ended(result):
             feedback.done()
         elif result.status == "asking":
             feedback.ask()
@@ -218,3 +218,9 @@ class Speaking:
         if self.warming is None or self.warming.done():
             self.warming = asyncio.create_task(self.speaker.warm())
             self.warming.add_done_callback(log_failure)
+
+
+def _ended(result: Result) -> bool:
+    """Whether the done sound plays: done or answered, unless the game's own feed saw a
+    press not work (#689). Only the sound changes: the line said is the same."""
+    return (result.done and result.seen_ok is not False) or result.status == "replied"
