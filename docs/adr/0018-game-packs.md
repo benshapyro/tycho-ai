@@ -1,6 +1,6 @@
 # 18. Game packs: data folders, built-in readers, and a hardened Windows app
 
-Date: 2026-11-11 · Status: accepted (the maintainer, 12 November 2026). Settles the game-pack part of [ADR 8](0008-packs-and-connections.md), and answers [#190](https://github.com/benshapyro/tycho-ai/issues/190) and [#197](https://github.com/benshapyro/tycho-ai/issues/197).
+Date: 2026-11-11 · Status: accepted (the maintainer, 12 November 2026). Settles the game-pack part of [ADR 8](0008-packs-and-connections.md), and answers [#190](https://github.com/benshapyro/tycho-ai/issues/190) and [#197](https://github.com/benshapyro/tycho-ai/issues/197). Its goal of serving more than one game, and both amendments of 13 December 2026, are superseded by [ADR 20](0020-star-citizen-only.md): Tycho is for Star Citizen only.
 
 ## Context
 
