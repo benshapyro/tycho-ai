@@ -39,13 +39,6 @@ def test_the_game_setting_lists_each_pack_with_its_mode_and_why(path: Path) -> N
             "why": "",
             "accent": "#9fd8ff",  # Tycho's own
         },
-        {
-            "id": "slay-the-spire-2",
-            "name": "Slay the Spire 2",
-            "mode": "advisor",
-            "why": built_in("slay-the-spire-2").why,
-            "accent": "#e2725b",
-        },
     ]
     assert "packs" not in rows["game_channel"]
 
