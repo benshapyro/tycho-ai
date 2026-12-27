@@ -53,7 +53,7 @@ Tycho is an AI product, not traditional software with a chatbot added. In practi
 ## 3. Constraints
 
 - **Windows only.** The game runs only on Windows, and Tycho sends keypresses and captures the screen there.
-- **The game has no API.** The legitimate ways in are: key and mouse input, screen capture, files the game writes (`Game.log` and the keybinding file), and outside web data.
+- **The game has no API for actions.** The legitimate ways in are: key and mouse input, screen capture, files the game writes (`Game.log` and the keybinding file), outside web data, and, once the player turns it on, the game's own local telemetry feed, read only and kept on the PC (ADR 3's 27 December amendment).
 - **It shares the PC with a demanding game.** Local speech and vision models compete with Star Citizen for the CPU and GPU. Their cost must be measured with the game running.
 - **Keybinds change between patches,** and players customise them. Bindings are read from the user's own setup, never hard-coded.
 - **Game data changes every patch.** Every answer should be traceable to a source and a game version.
