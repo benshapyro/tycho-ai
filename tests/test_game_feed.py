@@ -30,7 +30,11 @@ def test_turned_on_it_reads_with_the_stored_passphrase(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(credentials, "get", stored)
     started: list[telemetry.TelemetryFeed] = []
-    monkeypatch.setattr(telemetry.TelemetryFeed, "start", lambda self: started.append(self))
+
+    def start(self: telemetry.TelemetryFeed) -> None:
+        started.append(self)
+
+    monkeypatch.setattr(telemetry.TelemetryFeed, "start", start)
     feed = games.game_feed(SC, Settings(game_feed=True))
     assert feed is not None
     assert started == [feed]

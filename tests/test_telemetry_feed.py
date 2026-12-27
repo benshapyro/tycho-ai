@@ -157,7 +157,10 @@ def test_a_proxy_set_on_the_pc_is_never_used(
 
 
 def test_a_stream_that_ends_means_waiting_for_the_game_again() -> None:
-    feed = TelemetryFeed(lambda: "pass", stream=lambda _: iter([_ship()]))
+    def stream(passphrase: str) -> Iterator[Frame]:
+        yield _ship()
+
+    feed = TelemetryFeed(lambda: "pass", stream=stream)
     feed.read_once()
     assert feed.status == "waiting for the game"
 
