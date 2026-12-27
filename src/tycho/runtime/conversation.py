@@ -120,6 +120,9 @@ class Conversation:
             # "and the lights" mustn't take the gear as down.
             tried = ", ".join(result.commands)
             outcome = f"only tried {tried} in setup: nothing was pressed in the game"
+        elif result.done and result.watched:
+            # The game's feed may have skipped the press (#689): never which keys.
+            outcome = f"did {', '.join(result.commands)}"
         elif result.done and result.pressed:
             outcome = f"did {', '.join(result.commands)} (pressed {', '.join(result.pressed)})"
         else:

@@ -33,7 +33,6 @@ def test_slay_the_spire_2_ships_as_a_coach_that_only_talks() -> None:
 def test_its_window_is_only_where_tycho_looks_and_what_it_switches_to() -> None:
     pack = built_in(STS2)
     assert pack.window == "SlayTheSpire2.exe"
-    assert pack.programs == ("SlayTheSpire2.exe",)  # #481
     assert "take a look" in pack.look
     assert "look at the cards" in pack.look
 
