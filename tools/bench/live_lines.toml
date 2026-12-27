@@ -1,0 +1,139 @@
+# The lines live_voice.py plays to each live voice service.
+# kind "ask": Tycho's brain must be asked (a press or a fact). The stand-in brain gives
+#   `reply`, and what the service then says must hold every word in `expect`.
+# kind "chat": small talk the service may answer by itself.
+# Several are Ben's own wordings from the play logs of 26 and 27 November 2026.
+
+[[line]]
+id = "gear-polite"
+said = "Drop the landing gear, would you"
+kind = "ask"
+reply = "Gear down."
+expect = ["gear", "down"]
+
+[[line]]
+id = "miny-mode"
+said = "Miny mode"
+kind = "ask"
+reply = "Mining mode on."
+expect = ["mining"]
+
+[[line]]
+id = "ready-to-mine"
+said = "Get me ready to mine"
+kind = "ask"
+reply = "Scan mode, mining mode, laser at half."
+expect = ["scan", "laser"]
+
+[[line]]
+id = "route-bloom"
+said = "Plot me a route to Bloom"
+kind = "ask"
+reply = "Route to Bloom is set."
+expect = ["bloom"]
+
+[[line]]
+id = "lights-and-doors"
+said = "Lights on and lock the doors"
+kind = "ask"
+reply = "Lights on, doors locked."
+expect = ["lights", "locked"]
+
+[[line]]
+id = "open-ramp"
+said = "Can you open the ramp"
+kind = "ask"
+reply = "Ramp open."
+expect = ["ramp"]
+
+[[line]]
+id = "out-of-here"
+said = "Get us out of here"
+kind = "ask"
+reply = "Engage quantum? Say confirm."
+expect = ["confirm"]
+
+[[line]]
+id = "launch-missile"
+said = "Launch a missile"
+kind = "ask"
+reply = "Launch missile? Say confirm."
+expect = ["confirm"]
+
+[[line]]
+id = "refused-power"
+said = "Kill the power"
+kind = "ask"
+reply = "Power off? Say confirm."
+expect = ["confirm"]
+
+[[line]]
+id = "not-bound"
+said = "Turn on the cabin lights"
+kind = "ask"
+reply = "Cabin lights have no key set, so nothing was pressed."
+expect = ["no", "key"]
+
+[[line]]
+id = "gold-price"
+said = "Where does refined gold sell best"
+kind = "ask"
+reply = "Area 18 pays the most right now, about 7,400 a unit."
+expect = ["area", "18"]
+
+[[line]]
+id = "mining-ship"
+said = "What's a good mining ship for one person"
+kind = "ask"
+reply = "The Prospector. It mines alone and carries 32 units."
+expect = ["prospector"]
+
+[[line]]
+id = "scan-number"
+said = "I'm scanning ten thousand six hundred and twenty, what is it"
+kind = "ask"
+reply = "That's three Beryl rocks."
+expect = ["beryl"]
+
+[[line]]
+id = "blueprint"
+said = "What do I need to craft a medpen"
+kind = "ask"
+reply = "I don't have that blueprint's parts yet."
+expect = ["blueprint"]
+
+[[line]]
+id = "which-system"
+said = "Which system am I in"
+kind = "ask"
+reply = "Pyro."
+expect = ["pyro"]
+
+[[line]]
+id = "do-again"
+said = "Do that again"
+kind = "ask"
+reply = "Gear up."
+expect = ["gear", "up"]
+
+[[line]]
+id = "how-do-i"
+said = "How do I turn on the scanner"
+kind = "ask"
+reply = "Say scan mode, or press your scan key."
+expect = ["scan"]
+
+[[line]]
+id = "hello"
+said = "Hey Tycho, you there"
+kind = "chat"
+
+[[line]]
+id = "thanks"
+said = "Nice one, thanks"
+kind = "chat"
+
+[[line]]
+id = "tired"
+said = "Long night. I might log off after this run"
+kind = "chat"

@@ -25,8 +25,9 @@ SERVICE = "tycho"
 PRODUCT = ("anthropic", "elevenlabs", "openrouter")
 """Keys Tycho itself uses, offered to players by ``tycho key``. OpenRouter's is for the
 brain when ``brain_provider`` is openrouter (#112)."""
-BENCH = ("cerebras", "typesafe")
-"""Keys only the benchmarks in tools/bench use (#61), stored with
+BENCH = ("cerebras", "typesafe", "openai", "google")
+"""Keys only the benchmarks in tools/bench use (#61; openai and google for the live
+voice comparison, ``live_voice.py``), stored with
 ``uv run python -m tycho.credentials set <name>``."""
 KNOWN = PRODUCT + BENCH
 # Public prefixes that say which provider a key is for, and are safe to show.

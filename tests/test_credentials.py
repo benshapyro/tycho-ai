@@ -204,7 +204,7 @@ def test_players_are_offered_only_the_keys_tycho_uses() -> None:
 
 
 def test_developers_can_still_store_the_benchmarks_keys(memory: MemoryKeyring) -> None:
-    assert set(credentials.BENCH) == {"cerebras", "typesafe"}
+    assert set(credentials.BENCH) == {"cerebras", "typesafe", "openai", "google"}
     assert not set(credentials.BENCH) & set(credentials.PRODUCT)
     assert credentials.KNOWN == credentials.PRODUCT + credentials.BENCH
     assert credentials.main(["delete", "cerebras"]) == 0  # accepted, nothing stored

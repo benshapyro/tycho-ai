@@ -132,3 +132,43 @@ def test_contributor_skills_are_the_same_for_claude_code_and_codex() -> None:
         assert (ROOT / ".claude" / "skills" / path).read_bytes() == (
             ROOT / ".agents" / "skills" / path
         ).read_bytes(), f"{path} differs between .claude/skills and .agents/skills"
+
+
+def test_the_skills_change_settings_and_phrases_with_commands() -> None:
+    # #196: an agent has tools for these, so no skill tells it to hand-edit a setting.
+    setup = (PLAYER_SKILLS / "tycho-setup" / "SKILL.md").read_text("utf-8")
+    given = _commands(setup)
+    for expected in (
+        ["settings", "get", "--json"],
+        ["settings", "set", "game_channel", "PTU"],
+        ["settings", "set", "transcription_device", "gpu"],
+        ["settings", "set", "microphone", "default"],
+    ):
+        assert expected in given
+    assert not re.search(r"(?m)^(game_root|microphone|transcription_device|game_channel) = ", setup)
+    assert "needs_player" in setup
+    phrases = _commands((PLAYER_SKILLS / "tycho-commands" / "SKILL.md").read_text("utf-8"))
+    for expected in (
+        ["phrases", "list", "wheels", "--json"],
+        ["phrases", "add", "landing_gear", "wheels", "down", "--json"],
+        ["phrases", "remove", "landing_gear", "wheels", "down", "--json"],
+    ):
+        assert expected in phrases
+
+
+@pytest.mark.parametrize("path", SKILLS, ids=lambda p: p.parent.name)
+def test_every_setting_a_skill_sets_is_one_and_takes_that_value(
+    path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from tests.fakes.fake_setup_pc import FakeSetupPC
+    from tycho.cli.window import settings_command
+
+    pc = FakeSetupPC()
+    pc.devices = ["default"]
+    for arguments in _commands(path.read_text("utf-8")):
+        if arguments[:2] != ["settings", "set"] or len(arguments) < 4:
+            continue
+        if arguments[2] == "game_root":
+            continue  # the game's folder is checked on the player's PC
+        value = [a for a in arguments[3:] if a != "--json"]
+        assert settings_command("set", arguments[2], value, pc=pc) == 0, capsys.readouterr().out

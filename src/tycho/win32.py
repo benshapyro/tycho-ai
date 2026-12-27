@@ -352,6 +352,8 @@ def _type_kernel32(k: ctypes.WinDLL) -> None:
     # One Tycho at a time, and "show your window" (runtime/instance.py).
     k.CreateMutexW.restype = H
     k.CreateMutexW.argtypes = [wintypes.LPVOID, B, S]
+    k.OpenMutexW.restype = H
+    k.OpenMutexW.argtypes = [D, B, S]
     k.CreateEventW.restype = H
     k.CreateEventW.argtypes = [wintypes.LPVOID, B, B, S]
     k.OpenEventW.restype = H

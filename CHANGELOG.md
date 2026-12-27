@@ -20,11 +20,15 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 - Ask what a ship comes fitted with ("what's the Galaxy's loadout?") and Tycho lists its stock guns, missiles, shields, power plants, coolers, quantum drive and mining lasers by size, and can show them on the Tile's loadout card. ([#617](https://github.com/benshapyro/tycho-ai/issues/617))
 - Updating takes one click: when a newer Tycho is out, Settings, Updates has **Download and install**. Tycho downloads the installer from its GitHub release, checks it's exactly the file listed there, then closes and opens the installer, which keeps your settings and keys. It only happens when you press it, it waits while the game is in front, and **See what's new** still opens the release page. To get this version itself, install it from the release page as before: the button is there for the versions after it. ([#299](https://github.com/benshapyro/tycho-ai/issues/299))
 
+- Your AI agent can change Tycho's settings and your phrases for you, with commands instead of editing files: `tycho settings get` and `tycho settings set tile_corner bottom left`, and `tycho phrases list`, `add` and `remove`. They make the same checks as Tycho's window, and answer in plain words or, with `--json`, in a form an agent reads. A safeguard or a privacy choice only goes down or off this way, as by voice: turning key actions, web search, history, looking at the screen and the rest up or on stays your own choice, in the window. ([#196](https://github.com/benshapyro/tycho-ai/issues/196))
+
 ### Changed
+- A setting or phrase changed outside Tycho while it runs (by those commands, `tycho bind`, or your own edit of `settings.toml` or `commands.toml`) is taken up within a few seconds, with no restart, for every setting that could already change at once by voice. A safeguard or privacy choice raised in the file still waits for the next start, and a file with a mistake changes nothing. ([#196](https://github.com/benshapyro/tycho-ai/issues/196))
 - Switching games, or restarting Tycho from its window, no longer loads the speech model again: Tycho keeps the one it loaded when it started, so it's listening again in a second or two instead of about 17 seconds. It loads again only if you change where speech recognition runs. ([#781](https://github.com/benshapyro/tycho-ai/pull/781))
 - A phrase you add or remove on the What to say page works on your very next request. Before, it applied the next time Tycho started. ([#51](https://github.com/benshapyro/tycho-ai/issues/51))
 
 ### Fixed
+- A question sometimes got "I couldn't do that" when Claude sent its answer as a card without saying which kind. Tycho now says the answer. ([#786](https://github.com/benshapyro/tycho-ai/issues/786))
 - Words about missiles ("launch missiles", "missiles away") can never engage the quantum drive. When Claude picks the quantum drive for words that don't name it, Tycho asks what you meant instead of asking you to confirm the jump. "Engage quantum", "jump" and "punch it" work as before. ([#756](https://github.com/benshapyro/tycho-ai/issues/756))
 
 ## [1.0.0] - 2026-12-09

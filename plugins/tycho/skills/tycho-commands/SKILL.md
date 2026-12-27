@@ -25,7 +25,8 @@ Tycho matches common phrases on the player's PC and presses the game action for 
   Actions that can't be undone (ejecting, self-destruct, firing) always ask "confirm" anyway: the safety gate decides that, whatever the file says.
 - Keep the player's existing entries and comments. Add to the file; don't rewrite it.
 - After every change, run `tycho check --quick --json` and read the "Your commands" findings. A mistake in the file stops the file loading. Tycho then starts with the built-in commands only, so fix it before the player plays.
-- The change takes effect the next time Tycho starts.
+- **For one more phrase on a command that exists, use `tycho phrases add`** (below), not the file: it makes the same checks as Tycho's window and can't break the file. Edit the file for a new command or a sequence.
+- A Tycho that's running (1.1 or newer) hears a changed phrase within a few seconds, whichever way it was added. After a new command or sequence, ask the player to restart Tycho, so every part of it knows the new command.
 
 ## Find the game's action name
 
@@ -60,7 +61,20 @@ actions = ["v_master_mode_set_scm"]      # game actions, best first
 
 ## More ways to say a command
 
-To give any command, built-in or the player's, more phrases without changing it:
+To give any command, built-in or the player's, more phrases without changing it (Tycho 1.1 or newer):
+
+```
+tycho phrases list wheels --json
+tycho phrases add landing_gear wheels down --json
+tycho phrases remove landing_gear wheels down --json
+```
+
+- **`list`** finds commands by words in their name or phrases. Each row has the command's `id`, its `label`, the built-in phrases (`said`), the player's own (`mine`), and `confirm` (it asks first). With no words, it lists them all.
+- **`add`** takes the command's `id`, then the phrase. It answers `ok`, and `applies`: `now` (the running Tycho hears it within a few seconds) or `start` (Tycho isn't running). `took_from` names the built-in command the phrase was taken from, if it had one: tell the player.
+- **`remove`** takes away one of the player's own phrases. A built-in phrase can't be removed; give it to another command instead.
+- When `ok` is false, `problem` says why in plain words (Tycho's own words such as "confirm" and "undo" can't be a phrase; the file has a mistake to fix first). Tell the player; don't work around it in the file.
+
+They write a `[[phrases]]` entry in the player's file, which you can also write by hand:
 
 ```toml
 [[phrases]]
@@ -101,7 +115,7 @@ steps = [
    - **`no_focus`:** Star Citizen wasn't the window in front. Tycho presses keys only into the game.
    - **Went to Claude, or nothing happened:** add the player's wording to `say`, so it's matched on the PC, instantly.
    - **`empty` or "too short":** the push-to-talk button was released too soon, or the microphone heard nothing. `tycho check` tests the microphone.
-3. Check the file again, and ask the player to try it after restarting Tycho. (A phrase the player adds themselves needs no restart: in Tycho's window under What to say, or by voice, "when I say wheels out, gear down". Tycho also lists wordings it noticed there, under Tycho noticed.)
+3. Check the file again, and ask the player to try it: a phrase is heard within a few seconds, and a new command after restarting Tycho. (The player can add a phrase themselves too: in Tycho's window under What to say, or by voice, "when I say wheels out, gear down". Tycho also lists wordings it noticed there, under Tycho noticed.)
 
 ## Their fleet
 

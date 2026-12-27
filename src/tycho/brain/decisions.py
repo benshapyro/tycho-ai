@@ -205,9 +205,10 @@ def parse_tool_call(
         try:
             card = from_tool(args)
         except ValueError as e:
-            if say and args.get("kind") in BRAIN_KINDS:
-                # An empty card with a line to say (#443): the player hears the line,
-                # not the error sound, less any sentence pointing at the Tile.
+            if say and args.get("kind") in {*BRAIN_KINDS, None, ""}:
+                # An empty card with a line to say (#443), or a card with no kind
+                # (#786): the player hears the line, not the error sound, less any
+                # sentence pointing at the Tile.
                 return Reply(_ON_THE_TILE.sub("", say).strip() or say)
             raise BrainError(f"show_card: {e}") from e
         if not say:
