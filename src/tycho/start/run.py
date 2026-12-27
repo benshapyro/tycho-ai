@@ -19,6 +19,7 @@ from tycho.packs import GameDataError, built_in
 from tycho.ptt.binding import every_binding
 from tycho.ptt.devices import describe_all, input_sources, rebind
 from tycho.ptt.monitor import PushToTalk
+from tycho.retired import RETIRED, retired_game
 from tycho.runtime.messages import Result
 from tycho.runtime.recent import Recent
 from tycho.settings import Settings, SettingsError
@@ -150,6 +151,10 @@ def _run(
     # this start finds the last run's, if it crashed, and says so.
     crashed = crashes.watch(log_file.parent)
     start_update_check(current)
+    if (gone := retired_game()) is not None:
+        # The file chose a game Tycho no longer has (ADR 20): Star Citizen, and setup says so.
+        print(RETIRED.format(name=gone))
+        log.warning("Settings chose %s, which Tycho no longer has", gone)
     try_it = False
     """A first run was set up in the window: it opens again on setup's Try it (ADR 17)."""
     if window and sys.platform == "win32":

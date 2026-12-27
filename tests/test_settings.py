@@ -200,10 +200,17 @@ def test_the_voice_is_george_unless_set_and_its_model_never_changes_by_voice() -
     }
 
 
-def test_a_file_with_the_old_world_of_warcraft_id_gets_world_of_warcraft_forever(
-    tmp_path: Path,
-) -> None:
-    # The pack was renamed before it shipped (#349); a file saved on main kept the old id.
+def test_a_file_that_chose_world_of_warcraft_loads_as_star_citizen(tmp_path: Path) -> None:
+    """Tycho is for Star Citizen only (ADR 20): a file that chose World of Warcraft:
+    Forever, under either of its ids (#349), loads, and setup says why once."""
+    from tycho.retired import RETIRED, retired_game
+
     path = tmp_path / "settings.toml"
-    path.write_text('game = "world-of-warcraft"\n', "utf-8")
-    assert settings.load(path).game == "wow-forever"
+    for old in ("wow-forever", "world-of-warcraft"):
+        path.write_text(f'game = "{old}"\npush_to_talk = "mouse:0x06"\n', "utf-8")
+        assert settings.load(path).game == "star-citizen"
+        assert retired_game(path) == "World of Warcraft: Forever"
+        assert "Star Citizen only" in RETIRED
+    settings.update({"voice_volume": 0.4}, path)  # any save writes Star Citizen over it
+    assert retired_game(path) is None
+    assert settings.load(path).push_to_talk == "mouse:0x06"

@@ -129,7 +129,7 @@ class GamePack:
     """Whether the pack ships inside Tycho, reviewed like code (ADR 18)."""
     call_me: str | None = None
     """What Tycho calls the player in this game while they keep Tycho's default name
-    (#349): "Commander" is Star Citizen's, so World of Warcraft: Forever has "" (nothing).
+    (#349): "Commander" is Star Citizen's; "" (nothing) calls the player nothing.
     None keeps Tycho's default. A name the player chose always wins (``address``)."""
     setup: Setup = field(default_factory=Setup)
     """What setup says about this game: the pack's own words (#364)."""

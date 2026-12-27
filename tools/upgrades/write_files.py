@@ -79,7 +79,7 @@ def settings_files(out: Path) -> None:
         chosen[name] = value
     custom = settings.Settings.model_validate({**dumped, **chosen})
     settings.save(custom, out / "settings-changed.toml")
-    if "game" in props:  # 0.7.0 on: the second game
+    if "wow-forever" in str(props.get("game")):  # 0.7.0 to 1.0: the second game (ADR 20)
         wow = settings.Settings.model_validate({**dumped, "game": "wow-forever"})
         settings.save(wow, out / "settings-wow.toml")
     try:  # 0.7.0 on: the brain allowlist

@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from tests.fakes.fake_pack import advisor_pack
 from tycho import doctor, settings
 from tycho.findings import Finding
 from tycho.packs import STAR_CITIZEN, as_run, built_in, installed
@@ -26,14 +27,14 @@ GAME_WORDS = re.compile(
 )
 """Words that belong to one game. A new pack adds its own."""
 
-GAME_CODE = ("games/star_citizen/", "packs/star-citizen/", "packs/wow-forever/")
+GAME_CODE = ("games/star_citizen/", "packs/star-citizen/", "retired.py")
 """Where a game's words belong: its own code and its own pack."""
 
 KNOWN: dict[str, set[str]] = {
     # The product's own description, the credits, and Star Citizen's own settings.
     "cli/__init__.py": {"star citizen"},
     "cli/commands.py": {"star citizen", "uex"},
-    "settings.py": {"commander", "rsi", "ship", "star citizen", "wow"},
+    "settings.py": {"commander", "rsi", "ship", "star citizen"},
     # Not a game's words: a voice's name (The Ship's Mind), a look-up's id, and "a
     # pack that ships inside Tycho".
     "voice/voices.py": {"ship", "ships"},
@@ -146,7 +147,7 @@ def test_a_game_tycho_presses_nothing_in_has_no_focus_check(
 
     monkeypatch.setattr(doctor, "focus_finding", focus)
     current = settings.Settings(check_for_updates=False)
-    assert list(doctor.live_checks(current, built_in("wow-forever"))) == []
+    assert list(doctor.live_checks(current, advisor_pack())) == []
     keys_off = as_run(built_in(STAR_CITIZEN), key_actions=False)
     assert list(doctor.live_checks(current, keys_off)) == []
     assert [f.detail for f in doctor.live_checks(current, built_in(STAR_CITIZEN))] == [

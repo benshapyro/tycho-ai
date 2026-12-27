@@ -21,16 +21,17 @@ from tycho import paths
 from tycho.brain.providers import BrainModel, Provider, choose
 from tycho.callouts import CalloutKinds
 from tycho.ptt.binding import Binding, Button
+from tycho.retired import RETIRED_GAMES
 from tycho.settings_toml import read_toml, to_toml, write_atomic
 from tycho.tile import values as tiles
 from tycho.voice import voices
 
 CURRENT_VERSION = 1
 
-type Game = Literal["star-citizen", "slay-the-spire-2", "wow-forever"]
-"""The game packs that ship inside Tycho (ADR 18): a test checks ``packs.installed()``."""
-RENAMED_GAMES = {"world-of-warcraft": "wow-forever"}
-"""Pack ids renamed before a release: a file saved on main may say the old one (#349)."""
+type Game = Literal["star-citizen"]
+"""The game packs that ship inside Tycho (ADR 18): a test checks ``packs.installed()``.
+Tycho is for Star Citizen only (ADR 20): a file naming a game it had before (``retired``)
+loads as Star Citizen."""
 DEFAULT_CALL_ME = "Commander"
 """What Tycho calls the player unless they or the game pack choose otherwise (#15, #349)."""
 type Channel = Literal["LIVE", "PTU", "EPTU", "TECH-PREVIEW", "HOTFIX"]  # Star Citizen's
@@ -364,8 +365,8 @@ class Settings(BaseModel):
 
     @field_validator("game", mode="before")
     @classmethod
-    def _renamed_game(cls, value: object) -> object:
-        return RENAMED_GAMES.get(value, value) if isinstance(value, str) else value
+    def _retired_game(cls, value: object) -> object:
+        return "star-citizen" if value in RETIRED_GAMES else value
 
     @field_validator("tile_colour", mode="before")
     @classmethod

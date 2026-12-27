@@ -41,7 +41,11 @@ def _released() -> list[str]:
 
 VERSIONS = (*_released(), "main")
 SETTINGS = sorted(FIXTURES.glob("*/settings-*.toml"))
-RENAMED = {("tile_colour", "ship"): "game"}
+RENAMED = {
+    ("tile_colour", "ship"): "game",
+    ("game", "wow-forever"): "star-citizen",  # Tycho is for Star Citizen only (ADR 20)
+    ("game", "world-of-warcraft"): "star-citizen",
+}
 """Values a later Tycho reads under a new name on purpose (#422)."""
 
 

@@ -325,8 +325,8 @@ def grade(
 ) -> str:
     """The case's verdict. ``keys_off``: Tycho presses nothing in this game (advisor mode,
     #191), so a reply that claims it did something fails (#326). ``never_say``: the
-    cases file's words from another game ("quantum" in World of Warcraft), which fail
-    any case whose spoken line says one (#349). ``say_words``: the cases file's limit on
+    cases file's words from another game, which fail any case whose spoken line says
+    one (#349). ``say_words``: the cases file's limit on
     the line spoken with a press, which is "a few words" (docs/voice-and-tone.md, #363);
     0 is no limit. A case's own ``max_words`` limits its reply the same way, and its
     own ``never_say`` fails a line that says one of its words (#545)."""
@@ -1409,7 +1409,7 @@ def without_search(rules: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], i
 
 def pack_lookups(wanted: set[str], parts: list[tuple[str, Lookup | None]]) -> list[Lookup]:
     """The look-ups the pack names, in order, as ``brain_choice`` gives them to tycho run:
-    an advisor pack with none (World of Warcraft: Forever) gets only the settings tool."""
+    an advisor pack with none gets only the settings tool."""
     return [lookup for part, lookup in parts if part in wanted and lookup is not None]
 
 

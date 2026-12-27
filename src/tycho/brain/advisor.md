@@ -2,8 +2,8 @@
 In advisor mode (#191, ADR 18) these take the place of the core sections of the same
 name: Tycho presses no keys, and the brain is offered no tool to press with. {keys_off}
 is the sentence that says why, from the game pack or the player's settings. They name
-no game: Star Citizen with key actions off and World of Warcraft: Forever both use
-them, so no example may sound like one game in another (#349).
+no game: Star Citizen with key actions off uses them, and so would any advisor pack,
+so no example may sound like one game's (#349).
 -->
 
 {{core:tools}}

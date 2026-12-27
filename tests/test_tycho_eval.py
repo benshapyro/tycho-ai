@@ -15,6 +15,7 @@ import httpx2
 import pytest
 
 from tests.fakes.fake_lookup import FakeLookup
+from tests.fakes.fake_pack import advisor_pack
 from tycho.brain.lookups import LookupResult, failure
 from tycho.packs import STAR_CITIZEN, built_in
 
@@ -259,7 +260,7 @@ KNOWN = {
 }
 
 
-@pytest.mark.parametrize("pack", ["star-citizen", "wow-forever"])
+@pytest.mark.parametrize("pack", ["star-citizen"])
 def test_every_case_uses_only_keys_the_eval_reads(pack: str) -> None:
     """A misspelt key ("max_call") would be ignored, and its check silently skipped."""
     data = tomllib.loads(
@@ -1121,10 +1122,8 @@ def test_keys_off_runs_the_pack_as_advisor() -> None:
 
 
 def test_an_advisor_pack_is_offered_only_the_look_ups_it_names() -> None:
-    from tycho.packs import built_in
-
     e = _eval()
-    pack = built_in("wow-forever")
+    pack = advisor_pack()
     wanted = {*pack.parts.lookups, "settings"}
     tools = {name: FakeLookup(name=name) for name in ("ships", "trade", "settings", "web")}
     offered = e.pack_lookups(wanted, [*tools.items(), ("items", None)])

@@ -352,12 +352,7 @@ def test_the_tile_preview_shows_the_games_own_sample_card(path: Path) -> None:
 
     bridge, _ = _bridge(path)
     settings.update({"tile_colour": "green"}, path)  # one colour: only the card differs
-    star_citizen = bridge.tile_preview(640)
-    settings.update({"game": "wow-forever"}, path)
-    assert bridge.tile_preview(640) != star_citizen
-    wow = tile_page._sample("wow-forever")  # pyright: ignore[reportPrivateUsage]
-    assert wow is not None
-    assert wow.title == "Where to level"
+    assert bridge.tile_preview(640)
     assert tile_page._sample("no-such-game") is None  # pyright: ignore[reportPrivateUsage]
     # Cleaned and cut like a card from the brain (review of #461).
     long = tile_page.Sample("x" * 99, rows=(("a\x07b", "", "1"),) * 9)
