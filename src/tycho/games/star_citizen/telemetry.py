@@ -111,10 +111,10 @@ and the frames would leave the PC (#798)."""
 class GrpcStream:
     """The game's TelemetryStream, read with the passphrase, on this PC only."""
 
-    def __init__(self, address: str = ADDRESS) -> None:
+    def __init__(self, address: str = ADDRESS, timeout: float | None = None) -> None:
         if not address.startswith("127.0.0.1:"):
             raise ValueError("the game's feed is read on this PC only")
-        self._channel = grpc.insecure_channel(address, options=NO_PROXY)
+        self._channel, self._timeout = grpc.insecure_channel(address, options=NO_PROXY), timeout
         self._call = self._channel.unary_stream(
             METHOD,
             request_serializer=api_pb2.TelemetryStreamRequest.SerializeToString,
@@ -123,7 +123,8 @@ class GrpcStream:
 
     def __call__(self, passphrase: str) -> Iterator[api_pb2.TelemetryStreamResponse]:
         metadata = (("authorization", f"Bearer {passphrase}"),)
-        return self._call(api_pb2.TelemetryStreamRequest(), metadata=metadata)
+        request = api_pb2.TelemetryStreamRequest()
+        return self._call(request, metadata=metadata, timeout=self._timeout)
 
     def close(self) -> None:
         self._channel.close()  # ends a stream being read, too
@@ -131,6 +132,23 @@ class GrpcStream:
 
 def grpc_stream(address: str = ADDRESS) -> GrpcStream:
     return GrpcStream(address)
+
+
+def probe(passphrase: str, stream: Stream | None = None) -> str:
+    """One look at the feed, for ``tycho check``: reading, wrong passphrase or waiting
+    for the game. Reads one frame at most, and keeps nothing."""
+    stream = stream or GrpcStream(timeout=2.0)
+    try:
+        for _ in stream(passphrase):
+            return "reading"
+        return "waiting for the game"
+    except grpc.RpcError as error:
+        code = error.code() if isinstance(error, grpc.Call) else None
+        wrong = code is grpc.StatusCode.UNAUTHENTICATED
+        return "wrong passphrase" if wrong else "waiting for the game"
+    finally:
+        if isinstance(stream, GrpcStream):
+            stream.close()
 
 
 class TelemetryFeed:
@@ -172,6 +190,8 @@ class TelemetryFeed:
             try:
                 wait = self.read_once()
             except Exception:  # a schema change, say: logged, and tried again (#798)
+                if self._stop.is_set():
+                    break  # the channel closed under it while Tycho stops (#803)
                 log.exception("Couldn't read Star Citizen's feed")
                 self._latest, self.status, wait = {}, "waiting for the game", RETRY_SECONDS
             self._stop.wait(wait)

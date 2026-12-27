@@ -26,6 +26,8 @@ PRODUCT = ("anthropic", "elevenlabs", "openrouter", "star-citizen-feed")
 """Keys Tycho itself uses, offered to players by ``tycho key``. OpenRouter's is for the
 brain when ``brain_provider`` is openrouter (#112). ``star-citizen-feed`` is the
 passphrase the game shows for its telemetry feed (#689): never sent anywhere."""
+PASSPHRASES = frozenset({"star-citizen-feed"})
+"""Not API keys: what the game shows the player, and says so when it's stored."""
 BENCH = ("cerebras", "typesafe")
 """Keys only the benchmarks in tools/bench use (#61), stored with
 ``uv run python -m tycho.credentials set <name>``."""
@@ -149,7 +151,8 @@ def _run(command: str, name: str) -> int:
         if not _interactive():
             print(NOT_A_TERMINAL.format(command=set_command(name)), file=sys.stderr)
             return 2
-        value = getpass.getpass(f"Paste your {name} API key (input is hidden): ").strip()
+        what = "passphrase" if name in PASSPHRASES else "API key"
+        value = getpass.getpass(f"Paste your {name} {what} (input is hidden): ").strip()
         if not value:
             print("Nothing entered; no key stored.")
             return 1
@@ -161,7 +164,7 @@ def _run(command: str, name: str) -> int:
             )
             return 1
         set_secret(name, value)
-        print(f"Stored {name} key {masked(value)} in Windows Credential Manager.")
+        print(f"Stored {name} {what} {masked(value)} in Windows Credential Manager.")
     elif command == "delete":
         print("Removed." if delete(name) else "No key was stored.")
     else:

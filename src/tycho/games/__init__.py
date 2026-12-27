@@ -153,7 +153,33 @@ def game_findings(
     keybinds and Game.log. Returns the keybinds, if they could be read."""
     from tycho.games.star_citizen import checks
 
-    return (yield from checks.game_findings(current, matcher, ask=ask))
+    store = yield from checks.game_findings(current, matcher, ask=ask)
+    if current.game_feed:
+        yield feed_finding()
+    return store
+
+
+def feed_finding(probe: Callable[[str], str] | None = None) -> Finding:
+    """``tycho check``'s line on the game's own feed, when it's turned on (#803)."""
+    from tycho import credentials
+    from tycho.findings import Finding, key_help
+    from tycho.games.star_citizen import telemetry
+
+    fix = key_help(FEED_PASSPHRASE)
+    try:
+        passphrase = credentials.get(FEED_PASSPHRASE)
+    except credentials.CredentialStoreError:
+        passphrase = None
+    if not passphrase:
+        return Finding("warn", "Game feed", "on, but no passphrase stored", fix)
+    status = (probe or telemetry.probe)(passphrase)
+    if status == "reading":
+        return Finding("ok", "Game feed", "reading")
+    if status == "wrong passphrase":
+        detail = "the game refused the passphrase: copy it again from the game's options"
+        return Finding("warn", "Game feed", detail, fix)
+    detail = "not reading: is the game running, with Game Telemetry on in its options?"
+    return Finding("warn", "Game feed", detail)
 
 
 # --- Game state ----------------------------------------------------------------------
@@ -279,8 +305,9 @@ FEED_PASSPHRASE = "star-citizen-feed"  # noqa: S105 (its name, not the passphras
 
 
 def game_feed(pack: GamePack, current: Settings) -> TelemetryFeed | None:
-    """Star Citizen's own telemetry feed, reading, if the player turned ``game_feed`` on
-    (#689, ADR 3's 27 December amendment); None otherwise. The caller closes it."""
+    """Star Citizen's own telemetry feed, not reading yet, if the player turned
+    ``game_feed`` on (#689, ADR 3's 27 December amendment); None otherwise. The caller
+    starts it once the session is built, and closes it."""
     if not current.game_feed or pack.parts.game_state != "star-citizen":
         return None
     from tycho import credentials
@@ -292,9 +319,7 @@ def game_feed(pack: GamePack, current: Settings) -> TelemetryFeed | None:
         except credentials.CredentialStoreError:
             return None
 
-    feed = TelemetryFeed(passphrase)
-    feed.start()
-    return feed
+    return TelemetryFeed(passphrase)
 
 
 def _also_live(workshop: Workshop, name: str, apply: Callable[[object], None]) -> None:

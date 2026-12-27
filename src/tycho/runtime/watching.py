@@ -13,7 +13,7 @@ and said exactly as without a feed, the toggle's line included (#29).
 from collections.abc import Awaitable, Callable
 
 from tycho.commands import Command
-from tycho.readings import Shows, fresh
+from tycho.readings import FRESH_SECONDS, Shows, fresh
 from tycho.runtime.messages import Progress, Status
 from tycho.runtime.planning import Steps, toggle_receipt
 from tycho.runtime.ports import Readout
@@ -38,14 +38,21 @@ class Watching:
     def before(self, commands: tuple[Command, ...], progress: Progress, trying: bool) -> bool:
         """Whether a fresh reading shows the whole request already done: nothing is
         pressed then. Never in setup's Try it, which presses nothing anyway."""
-        if self._readout is None or trying:
-            return False
+        if self._readout is None or trying or not self._reading():
+            return False  # a feed that isn't reading is no feed at all (#803)
         progress.watched = True
         expected = self._expected(commands)
         if expected is None or not self._showing(expected, since=None):
             return False
         progress.seen, progress.seen_ok = tuple(s.line(already=True) for s in expected), True
         return True
+
+    def _reading(self) -> bool:
+        """Whether the feed sent anything in the last ``FRESH_SECONDS``: off in the game,
+        a wrong passphrase or on foot means it hasn't."""
+        assert self._readout is not None  # noqa: S101 - before() checks
+        readings, now = self._readout.readings(), self._clock()
+        return any(0 <= now - r.at < FRESH_SECONDS for r in readings.values())
 
     async def after(
         self,
