@@ -189,3 +189,27 @@ Some "power user" automation requests will be declined by design.
 - A route to an outpost, comm array, Pyro settlement or Nyx place that UEX doesn't list is now typed and checked like any other. Finding the place takes under a millisecond once the copy is in (`tools/bench/library_times.py`).
 - The first route request after a new patch goes live downloads the list (about a second, 11 requests). Nothing about the player is sent.
 - Some map names differ from UEX's ("Area18", "Grim HEX", "Checkmate", not "Checkmate Station"). They're the game's, so the typed name matches the map's.
+
+## Amendment, 27 December 2026: reading the game's local telemetry
+
+*Status: proposed. The maintainer decides (#689).*
+
+**Context.** Star Citizen Alpha 5.0 (live since 18 December 2026) has an official, local telemetry feed. It runs over gRPC on `127.0.0.1:2942`, sends about 20 frames a second, and is off until the player turns on Game Telemetry in the game's options and sets a passphrase. It shows what Tycho couldn't see before: gear, doors, lights, power, engines, shields, weapons and master mode. RSI publishes its schema in the official SDK (github.com/cig-oss/starcitizen-sdk) under its Star Citizen Developer Terms and Licence. The maintainer accepted those terms on 27 December 2026, after ADR 20 made Tycho Star Citizen only and free. The feed also accepts game actions (`TriggerGameAction`).
+
+**Decision.** This adds a fifth way in to the Decision above. The rest of it stands.
+
+- **Tycho may read the game's own telemetry feed**, on `127.0.0.1` only, with RSI's published schema (`src/tycho/games/star_citizen/rsi_telemetry`, under RSI's licence). It's an interface the game opens itself for third-party tools. It isn't game memory, injection or a hook.
+- **Off until the player turns it on**, in Tycho's Settings and in the game's options. Before they turn it on, Tycho tells them what it reads and what it's for, that the data stays on their PC, and where to get help and report a privacy problem (RSI terms, section 4). The passphrase goes in Windows Credential Manager, like keys. Tycho works fully without the feed.
+- **Read only.** Tycho never calls `TriggerGameAction`. Every action still goes through the player's own keybinds and `safety.check`, and the feed never starts one.
+- **What it shows stays on the PC** (RSI terms, section 5). A reading may decide only:
+  - whether a press is needed: "shields on" with the shields already on presses nothing, and only on a reading under a second old;
+  - whether the done or the not-done sound plays;
+  - what the Tile shows, such as "Doors open".
+- **Nothing sent changes with a reading.** The brain's request, the voice's text, the talk so far, history and crash reports are the same with the feed on or off (`tests/test_readings.py`). A spoken result the game doesn't announce itself is a pre-recorded line in Tycho's voice, stored on the PC.
+- **A result is "done" only when the feed saw the change** within a second of the press. With no change, the not-done sound plays. With no reading at all, everything is as #29 has it.
+
+**Consequences.**
+- docs/architecture.md's "The game has no API" names the feed as a fifth way in.
+- If RSI retires a field, Tycho stops reading it (RSI terms, section 6). If RSI suspends the feed, Tycho goes on as it did without it.
+- Tycho stays Star Citizen only and free for as long as it ships RSI's schema (ADR 20).
+- A suspected leak of feed data is reported to RSI Support within 24 hours (RSI terms, section 5).

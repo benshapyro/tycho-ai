@@ -22,4 +22,4 @@ uvx --from grpcio-tools==1.86.1 python -m grpc_tools.protoc \
 
 then copy `out/sc/game/telemetry/v1/*` here and change the `from sc.game.telemetry.v1
 import types_pb2` line to `from tycho.games.star_citizen.rsi_telemetry import types_pb2`.
-RSI may retire fields; Tycho stops reading a retired one (section 7).
+RSI may retire fields; Tycho stops reading a retired one (section 6).
