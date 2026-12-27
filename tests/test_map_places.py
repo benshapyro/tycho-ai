@@ -151,8 +151,13 @@ def test_while_the_first_copy_downloads_uex_answers(tmp_path: Path) -> None:
     async def run() -> tuple[str | None, str | None]:
         found = places(tmp_path, slow(), wait=0.01)
         first = await found.find("area 18")  # UEX's spelling
-        await asyncio.sleep(0.5)
-        return first, await found.find("area 18")
+        then = first
+        for _ in range(200):  # the copy takes 0.3 s here, longer on a busy CI runner
+            await asyncio.sleep(0.05)
+            then = await found.find("area 18")
+            if then != first:
+                break
+        return first, then
 
     first, then = asyncio.run(run())
     assert (first, then) == ("Area 18", "Area18")
