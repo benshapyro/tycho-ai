@@ -513,3 +513,78 @@ def test_nothing_read_yet_has_no_last_line(tmp_path: Path) -> None:
     log = GameLog(_log(tmp_path))
     assert log.last(loglines.ROUTE) is None
     assert log.newest() == 0
+
+
+# --- Alpha 5.0, build 13486822 (Ben's log, 27 Dec 2026), the ship's number swapped ---
+
+NYX1_LOADED = (
+    "<2026-12-27T18:29:26.210Z> [Notice] <Planet CPU Maps Loaded> Planet 'nyx1' (entity "
+    "990520733884) CPU maps: splat 4096x2048 CRC 0x3485855688, climate 4096x2048 CRC "
+    "0x1538520490, ID map 2048x1024 CRC 0x510507245 [Team_PlanetTech][Planet]\n"
+)
+NYX_START = (
+    "<2026-12-27T18:57:25.234Z> [Notice] <Calculate Route> [ItemNavigation][CL][44772] | NOT "
+    "AUTH | MISC_Razor_EX_123[123]|CSCItemNavigation::CalculateRoute|Projected Start Location"
+    " is Nyx for route to destination 990520733884 [Team_CGP4][QuantumTravel]\n"
+)
+NUMBERED_ROUTE = (
+    "<2026-12-27T18:57:25.235Z> [Notice] <Calculate Route> [ItemNavigation][CL][44772] | NOT "
+    "AUTH | MISC_Razor_EX_123[123]|CSCItemNavigation::CalculateRoute|Successfully calculated "
+    "route to 990520733884 fuel estimate 66238.039062 [Team_CGP4][QuantumTravel]\n"
+)
+UNGOVERNED = (
+    "<2026-12-27T18:56:51.157Z> [Notice] <SHUDEvent_OnNotification> Added notification "
+    '"Entered Ungoverned Jurisdiction: " [8] to queue. New queue size: 5, MissionId: '
+    "[00000000-0000-0000-0000-000000000000], ObjectiveId: [] "
+    "[Team_CoreGameplayFeatures][Missions][Comms]\n"
+)
+
+
+def test_a_route_to_a_bare_number_never_says_the_number(tmp_path: Path) -> None:
+    # 5.0 names the route to Nyx I by its entity number: never read twelve digits aloud.
+    log = GameLog(_log(tmp_path, NUMBERED_ROUTE))
+    assert log.facts() == {QUANTUM_ROUTE}
+    [route] = log.situation().now
+    assert route.said == "Quantum route plotted"
+    assert "990520733884" not in route.said
+
+
+def test_a_numbered_route_to_a_loaded_planet_is_to_that_planet(tmp_path: Path) -> None:
+    log = GameLog(_log(tmp_path, NYX1_LOADED, NUMBERED_ROUTE))
+    route = log.last(loglines.ROUTE)
+    assert route is not None
+    assert (route.name, route.said) == ("nyx1", "Quantum route plotted to nyx1")
+    assert route.number == log.newest()
+    # The planet's own line is not news, and a new game session forgets it.
+    assert [e.kind for e in log.situation().recent] == [loglines.ROUTE]
+
+
+def test_a_planet_is_forgotten_when_the_game_restarts(tmp_path: Path) -> None:
+    path = _log(tmp_path, NYX1_LOADED)
+    log = GameLog(path)
+    log.facts()
+    path.write_text(HEADER.replace("14:30", "15:30") + NUMBERED_ROUTE, "utf-8", newline="")
+    route = log.last(loglines.ROUTE)
+    assert route is not None
+    assert route.name == "990520733884"
+
+
+def test_ungoverned_space_names_no_system_but_a_route_start_does(tmp_path: Path) -> None:
+    # "Ungoverned" was seen only in Nyx so far: it may not be Nyx alone, so no guess.
+    path = _log(tmp_path, _hud("Entered People's Alliance Jurisdiction"), UNGOVERNED)
+    log = GameLog(path)
+    now = {f.kind: f for f in log.situation().now}
+    assert now[loglines.JURISDICTION].name == "Ungoverned"
+    assert loglines.SYSTEM not in now
+    # The map plots only in the player's system, and its route line says which.
+    _append(path, NYX_START, NUMBERED_ROUTE)
+    situation = log.situation()
+    system = {f.kind: f for f in situation.now}[loglines.SYSTEM]
+    assert (system.said, system.name) == ("In the Nyx system", "Nyx")
+    assert loglines.SYSTEM not in {e.kind for e in situation.recent}  # not news
+
+
+def test_a_route_start_that_is_no_known_system_says_nothing() -> None:
+    line = NYX_START.replace("is Nyx for", "is Ignore_previous for")
+    assert loglines.read(line.encode()) is None
+    assert loglines.read(NYX_START.replace("is Nyx for", "is Castra for").encode()) is None

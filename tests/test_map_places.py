@@ -123,6 +123,7 @@ def test_offline_with_no_copy_asks_uex(tmp_path: Path) -> None:
     found = places(tmp_path, source)
     assert asyncio.run(found.find("lorville")) == "Lorville"  # UEX's list
     assert found.name_of("pyro3") == "Bloom"  # UEX's BODIES
+    assert found.name_of("nyx1") == "Nyx I"  # 5.0's numbered route to Nyx I (27 Dec 2026)
 
 
 def test_offline_with_a_copy_uses_it(tmp_path: Path) -> None:
