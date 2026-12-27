@@ -1,6 +1,7 @@
 """Star Citizen's telemetry feed reader (#689): frames to readings, and the real gRPC
 call against a pretend game on 127.0.0.1."""
 
+import time
 from collections.abc import Iterator
 from concurrent import futures
 from typing import Any
@@ -141,3 +142,57 @@ def test_no_game_running_means_waiting_for_it() -> None:
     feed = TelemetryFeed(lambda: "right", stream=telemetry.grpc_stream("127.0.0.1:1"))
     assert feed.read_once() == telemetry.RETRY_SECONDS
     assert feed.status == "waiting for the game"
+
+
+def test_a_proxy_set_on_the_pc_is_never_used(
+    game: tuple[_Game, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, address = game
+    for name in ("http_proxy", "https_proxy", "grpc_proxy"):  # nothing listens there
+        monkeypatch.setenv(name, "http://127.0.0.1:9")
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.delenv("no_grpc_proxy", raising=False)
+    frames = list(telemetry.grpc_stream(address)("right"))
+    assert len(frames) == 2  # straight to the game: the passphrase never went to a proxy
+
+
+def test_a_stream_that_ends_means_waiting_for_the_game_again() -> None:
+    feed = TelemetryFeed(lambda: "pass", stream=lambda _: iter([_ship()]))
+    feed.read_once()
+    assert feed.status == "waiting for the game"
+
+
+def test_anything_else_going_wrong_is_logged_and_tried_again(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+
+    def stream(passphrase: str) -> Iterator[Frame]:
+        calls.append(passphrase)
+        if len(calls) == 2:
+            feed.close()
+        raise RuntimeError("a field RSI changed")
+
+    feed = TelemetryFeed(lambda: "pass", stream=stream)
+    monkeypatch.setattr(telemetry, "RETRY_SECONDS", 0.0)
+    feed._run()  # pyright: ignore[reportPrivateUsage]
+    assert len(calls) == 2  # it kept going after the first
+    assert "Couldn't read Star Citizen's feed" in caplog.text
+    assert feed.status == "off"
+
+
+def test_closing_the_feed_ends_a_stream_being_read(game: tuple[_Game, str]) -> None:
+    pretend, address = game
+    pretend.frames = [_ship()] * 100_000
+    stream = telemetry.grpc_stream(address)
+    feed = TelemetryFeed(lambda: "right", stream=stream)
+    feed.start()
+    deadline = time.monotonic() + 5
+    while feed.status != "reading" and time.monotonic() < deadline:
+        time.sleep(0.01)
+    feed.close()
+    thread = feed._thread  # pyright: ignore[reportPrivateUsage]
+    assert thread is not None
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert feed.readings() == {}

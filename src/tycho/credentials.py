@@ -22,9 +22,10 @@ import keyring.errors
 from tycho import logs
 
 SERVICE = "tycho"
-PRODUCT = ("anthropic", "elevenlabs", "openrouter")
+PRODUCT = ("anthropic", "elevenlabs", "openrouter", "star-citizen-feed")
 """Keys Tycho itself uses, offered to players by ``tycho key``. OpenRouter's is for the
-brain when ``brain_provider`` is openrouter (#112)."""
+brain when ``brain_provider`` is openrouter (#112). ``star-citizen-feed`` is the
+passphrase the game shows for its telemetry feed (#689): never sent anywhere."""
 BENCH = ("cerebras", "typesafe")
 """Keys only the benchmarks in tools/bench use (#61), stored with
 ``uv run python -m tycho.credentials set <name>``."""

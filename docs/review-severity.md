@@ -14,7 +14,7 @@ A player would be hurt by it on a normal day, or Tycho breaks a promise in [SECU
 - **A key or secret leak.** An API key, token or the player's words reach a file, a log, a crash report, a page or a provider they shouldn't. A local server listening beyond `127.0.0.1` or without its token.
 - **A crash or a dead normal path.** Tycho won't start, the brain can't answer, push-to-talk stops working, or a common command stops doing anything. Example: the brain refused on `main` because the tool grammar grew too large ([#638](https://github.com/benshapyro/tycho-ai/issues/638)).
 - **Lost player data.** A player's own file (settings, phrases, fleet, notes, blueprints, history) fails to load after an update, or is written over or deleted ([#612](https://github.com/benshapyro/tycho-ai/issues/612)).
-- **A privacy or licence break.** Something is sent when the player said no (crash reports, looking at the screen), or code or data comes in under a licence Tycho can't ship (GPL, non-commercial).
+- **A privacy or licence break.** Something is sent when the player said no (crash reports, looking at the screen), or code or data comes in under a licence Tycho can't ship (GPL, non-commercial). The one approved exception is RSI's telemetry schema, under RSI's Star Citizen-only, free-only terms (#689).
 - **A hard rule in AGENTS.md broken** in a way that leads to one of the above. Quote the rule.
 
 ## Medium: one `from-review` issue, cleared before the next release

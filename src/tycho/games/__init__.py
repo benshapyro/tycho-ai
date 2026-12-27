@@ -35,6 +35,7 @@ __all__ = [
     "find_install",
     "fleet_findings",
     "fleet_ships",
+    "game_feed",
     "game_findings",
     "game_root",
     "hangar_hint",
@@ -49,6 +50,7 @@ if TYPE_CHECKING:
     from tycho.games.star_citizen.owned import OwnedBlueprints
     from tycho.games.star_citizen.ship_lookup import ShipLookup
     from tycho.games.star_citizen.ships import ShipLibrary
+    from tycho.games.star_citizen.telemetry import TelemetryFeed
     from tycho.packs import GamePack, Tile
     from tycho.packs.routes import Places
     from tycho.runtime.ports import GameState
@@ -270,6 +272,29 @@ def owned_blueprints(pack: GamePack) -> OwnedBlueprints | None:
     if "items" not in pack.parts.lookups:
         return None
     return OwnedBlueprints(paths.blueprints_file(pack.id), lambda: None)
+
+
+FEED_PASSPHRASE = "star-citizen-feed"  # noqa: S105 (its name, not the passphrase)
+"""The passphrase's name in Windows Credential Manager (``tycho key set``)."""
+
+
+def game_feed(pack: GamePack, current: Settings) -> TelemetryFeed | None:
+    """Star Citizen's own telemetry feed, reading, if the player turned ``game_feed`` on
+    (#689, ADR 3's 27 December amendment); None otherwise. The caller closes it."""
+    if not current.game_feed or pack.parts.game_state != "star-citizen":
+        return None
+    from tycho import credentials
+    from tycho.games.star_citizen.telemetry import TelemetryFeed
+
+    def passphrase() -> str | None:
+        try:
+            return credentials.get(FEED_PASSPHRASE)
+        except credentials.CredentialStoreError:
+            return None
+
+    feed = TelemetryFeed(passphrase)
+    feed.start()
+    return feed
 
 
 def _also_live(workshop: Workshop, name: str, apply: Callable[[object], None]) -> None:

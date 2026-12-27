@@ -11,7 +11,9 @@ notice itself, not a link), and what Tycho downloads later. It also copies NOTIC
 credits and the not-affiliated-with-CIG notice) beside the exe.
 
 CI runs it after PyInstaller; it exits 1 if anything in the build is GPL, LGPL, AGPL,
-non-commercial or has no licence at all, or if it can't see what was bundled.
+non-commercial or has no licence at all, or if it can't see what was bundled. The one
+approved exception is RSI's telemetry schema (``tycho/games/star_citizen/rsi_telemetry``):
+RSI's Star Citizen-only, free-only terms, which the maintainer accepted for Tycho (#689).
 """
 
 import ast
@@ -82,6 +84,8 @@ SDL2 (sdl2dll/dll/SDL2.dll): zlib  https://www.libsdl.org/license.php
 PortAudio (libportaudio64bit.dll, from sounddevice): MIT; full text below
 Saira Semi Condensed, Saira Condensed and Share Tech Mono (tycho/fonts): SIL Open
   Font License 1.1; full texts below
+Star Citizen telemetry schema (tycho/games/star_citizen/rsi_telemetry): Roberts Space
+  Industries' Star Citizen Developer Terms and Licence; full text below
 PyInstaller's bootloader (tycho.exe): GPL-2.0 with an exception that allows
   distributing it with programs under any licence
   https://pyinstaller.org/en/stable/license.html

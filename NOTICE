@@ -10,6 +10,11 @@ CC-BY-4.0 (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), in the ONNX
 export by istupakov (onnx-asr). Tycho downloads it; it is not part of this
 repository or the installer.
 
+Star Citizen's telemetry schema (src/tycho/games/star_citizen/rsi_telemetry) is
+Roberts Space Industries' and stays under RSI's Star Citizen Developer Terms and
+Licence (its LICENSE file there), not Apache-2.0: for Star Citizen only, in free
+tools.
+
 Data
 Ship, vehicle and item data comes from the Star Citizen Wiki API
 (https://api.star-citizen.wiki), downloaded to your PC. Commodity prices, trade
