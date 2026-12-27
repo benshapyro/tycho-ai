@@ -33,6 +33,8 @@ from tycho.spoken_settings import DESCRIPTION, Refused, check_rule, parse
 
 NOW = datetime.datetime(2026, 11, 23, 20, 30).astimezone()
 YESTERDAY = NOW - datetime.timedelta(days=1)
+ID = "%Y-%m-%d_%H-%M-%S"
+"""A play session's id, as the history folder names them."""
 ROUTE = "Buy Laranite at ArcCorp Mining Area 045, sell at Area18: about 9,000 profit a run."
 
 
@@ -221,11 +223,11 @@ def test_the_history_page_lists_searches_and_deletes_sessions(tmp_path: Path) ->
     path = tmp_path / "settings.toml"
     settings.save(Settings(keep_history=True), path)
     store = HistoryFolder(paths.history_dir())
-    # Days before today, not fixed dates: the page deletes what's over 30 days old.
+    # Dated from today: the page searches only the kept days, so fixed dates went stale.
     today = datetime.datetime.now().astimezone().replace(hour=8, minute=0, second=0, microsecond=0)
-    last_night = today - datetime.timedelta(hours=11)
-    older, newer = session_id(last_night), session_id(today)
-    store.append(older, _route(last_night))
+    yesterday = today - datetime.timedelta(days=1, hours=-13)  # 21:00 the day before
+    older, newer = yesterday.strftime(ID), today.strftime(ID)
+    store.append(older, _route(yesterday))
     store.append(newer, Entry(today, "where is Hurston", "In Stanton."))
     bridge = Bridge(settings_path=path)
     page: Any = bridge.history()
