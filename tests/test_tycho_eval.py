@@ -1135,7 +1135,7 @@ def test_an_advisor_pack_is_offered_only_the_look_ups_it_names() -> None:
 
 
 def test_a_reply_with_another_game_s_words_fails() -> None:
-    # World of Warcraft: Forever's cases fail "quantum" and "Commander" (#349).
+    # An advisor game's cases fail "quantum" and "Commander" (#349).
     import re
 
     e = _eval()

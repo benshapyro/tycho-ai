@@ -420,7 +420,7 @@ def test_steps_lose_the_numbers_claude_gives_them_since_the_tile_numbers_them() 
 
 @pytest.mark.parametrize("game", installed())
 def test_settings_can_hide_every_card_the_brain_can_show(game: str) -> None:
-    """#528: in WoW: Forever the brain could show ship, fleet and loadout cards, and
+    """#528: in an advisor game the brain could show ship, fleet and loadout cards, and
     Settings had no switch for them."""
     from tycho.desktop.bridge.settings_page import card_kinds
 

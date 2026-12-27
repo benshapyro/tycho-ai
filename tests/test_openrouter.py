@@ -542,12 +542,12 @@ def test_only_claude_keeps_its_briefing_cached_for_an_hour() -> None:
 
 
 def test_cards_a_game_doesnt_use_arent_offered() -> None:
-    """#528: WoW: Forever's Settings can't hide ship cards, so its brain isn't offered them."""
-    wow = advisor_pack()
+    """#528: An advisor game's Settings can't hide ship cards, so its brain isn't offered them."""
+    advisor = advisor_pack()
     client = FakeChat(text("Hi."))
-    matcher = CommandMatcher.default(pack=wow)
+    matcher = CommandMatcher.default(pack=advisor)
     brain = OpenRouterBrain(
-        matcher, model="anthropic/claude-haiku-5.5", client=client, cards=lambda: True, pack=wow
+        matcher, model="anthropic/claude-haiku-5.5", client=client, cards=lambda: True, pack=advisor
     )
     asyncio.run(brain.decide(BrainRequest("hi", KEYBINDS)))
     card = next(t for t in client.requests[0]["tools"] if t["function"]["name"] == "show_card")

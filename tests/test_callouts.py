@@ -429,7 +429,7 @@ def test_the_window_lists_each_kind_with_its_line() -> None:
     kinds = callout_kinds(STAR_CITIZEN)
     assert {"kind": "jurisdiction", "name": "Jurisdiction changes"}.items() <= kinds[2].items()
     assert all(k["example"] and "{" not in k["example"] for k in kinds)
-    assert callout_kinds("wow-forever") == []  # nothing in its log to follow
+    assert callout_kinds("no-such-game") == []  # a game Tycho has no pack for
 
 
 def test_serve_watches_beside_the_session_and_stops_with_it(

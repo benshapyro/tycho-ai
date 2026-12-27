@@ -515,7 +515,7 @@ def test_players_set_up_before_looking_are_asked_once_in_a_game_that_can_look() 
     asked = Settings(crash_reports=False, keep_history=False)
     assert setup.unasked(asked) == ("look_at_screen",)
     assert setup.unasked(asked.model_copy(update={"look_at_screen": False})) == ()
-    assert setup.unasked(asked.model_copy(update={"game": "wow-forever"})) == ()
+    assert setup.unasked(asked.model_copy(update={"game": "no-such-game"})) == ()
     assert setup.unasked(Settings()) == ("crash_reports", "look_at_screen", "keep_history")
 
 

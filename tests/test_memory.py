@@ -348,15 +348,15 @@ def test_a_game_s_notes_go_only_with_that_game() -> None:
     NoteFile(paths.game_memory_file(STAR_CITIZEN)).add("Trades out of Area18", TODAY)
     NoteFile(paths.game_memory_file("fake-advisor")).add("Is a level 42 hunter", TODAY)
     star_citizen = BUILT_IN.lookups[MEMORY](workshop)
-    wow = BUILT_IN.lookups[MEMORY](Workshop(advisor_pack(), Settings()))
+    advisor = BUILT_IN.lookups[MEMORY](Workshop(advisor_pack(), Settings()))
     assert star_citizen.about is not None
-    assert wow.about is not None
+    assert advisor.about is not None
     assert "Area18" in star_citizen.about()
     assert "hunter" not in star_citizen.about()
-    assert "hunter" in wow.about()
-    assert "Area18" not in wow.about()
+    assert "hunter" in advisor.about()
+    assert "Area18" not in advisor.about()
     assert "short answers" in star_citizen.about()
-    assert "short answers" in wow.about()
+    assert "short answers" in advisor.about()
     # Never in the same file as every game's, Star Citizen's included.
     assert paths.game_memory_file(STAR_CITIZEN) != paths.memory_file()
 

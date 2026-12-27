@@ -1958,10 +1958,13 @@ def test_the_brain_never_promises_what_it_cant_keep(name: str) -> None:
 
 def test_claude_isnt_offered_cards_its_game_doesnt_use() -> None:
     """#528: only the kinds the game's Settings can hide."""
-    wow = advisor_pack()
+    advisor = advisor_pack()
     client = _Client([], _final("Fine."))
     brain = ClaudeBrain(
-        CommandMatcher.default(pack=wow), client=cast(Any, client), cards=lambda: True, pack=wow
+        CommandMatcher.default(pack=advisor),
+        client=cast(Any, client),
+        cards=lambda: True,
+        pack=advisor,
     )
     asyncio.run(brain.decide(BrainRequest("where to level", KEYBINDS)))
     card = next(t for t in client.requests[0]["tools"] if t["name"] == "show_card")

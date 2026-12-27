@@ -231,7 +231,7 @@ def test_the_window_is_see_through_click_through_and_never_takes_focus() -> None
 
 def test_a_card_this_game_doesnt_offer_never_shows() -> None:
     """#576: an OpenRouter model isn't held to the tool's list of kinds, so it could show
-    a ship card in WoW: Forever, which has no switch in its Settings to hide it."""
+    a ship card in an advisor game, which has no switch in its Settings to hide it."""
     ship = Card("ship", title="Gladius", rows=(Row("Speed", value="1,150 m/s"),))
     star_citizen, _ = _display(game="star-citizen")
     assert star_citizen.show(ship)

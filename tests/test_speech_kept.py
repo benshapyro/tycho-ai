@@ -28,7 +28,7 @@ def test_the_same_setting_keeps_the_loaded_model() -> None:
     loaded, load = _counting()
     speech = SpeechModel(load)
     first = speech.get(Settings(transcription_device="auto"))
-    again = speech.get(Settings(transcription_device="auto", game="wow-forever"))
+    again = speech.get(Settings(transcription_device="auto", keep_history=True))
     assert again is first
     assert loaded == ["auto"]
 
