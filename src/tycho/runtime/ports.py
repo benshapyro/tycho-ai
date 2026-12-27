@@ -1,12 +1,14 @@
 """The runtime's boundaries: speech recognition, sound, game state, the game window's
 picture (ADR 4: each a Protocol)."""
 
+from collections.abc import Mapping
 from typing import Protocol
 
 from tycho.audio.clip import Samples
 from tycho.brain import BrainRequest, Decision
 from tycho.eyes import Picture
 from tycho.keybinds import Keybinds
+from tycho.readings import Reading, Shows
 from tycho.runtime.messages import Progress, Result, Trace
 from tycho.situation import Situation
 from tycho.tile import Card
@@ -109,6 +111,19 @@ class GameState(Protocol):
 
     def situation(self) -> Situation:
         """``facts`` and what else the log shows. Blocking, like ``facts``."""
+        ...
+
+
+class Readout(Protocol):
+    """A game's own local feed (#689): what it shows now, kept by a reader of its own.
+
+    Not blocking: it hands over the latest readings it has. What they say stays on the
+    PC (``tycho.readings``)."""
+
+    def readings(self) -> Mapping[str, Reading]: ...
+
+    def shows(self, command: str) -> Shows | None:
+        """What ``command`` leaves the feed showing when it worked, if the feed shows it."""
         ...
 
 
