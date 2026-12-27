@@ -201,7 +201,7 @@ Every release is built by GitHub Actions from this repository's `main` branch ([
 
 ## Licence
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE), except Star Citizen's telemetry schema in `src/tycho/games/star_citizen/rsi_telemetry/`, which is RSI's and stays under [RSI's licence](src/tycho/games/star_citizen/rsi_telemetry/LICENSE): for Star Citizen only, in free tools.
 
 ---
 

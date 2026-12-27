@@ -45,6 +45,12 @@ NATIVE_LICENCES = (
         "Share Tech Mono (tycho/fonts): SIL Open Font License 1.1",
         REPO / "packaging" / "licences" / "share-tech-mono.txt",
     ),
+    (
+        "Star Citizen telemetry schema, SDK 5.0.0 (tycho/games/star_citizen/rsi_telemetry): "
+        "Roberts Space Industries' Star Citizen Developer Terms and Licence. Star Citizen "
+        "only and free; not Apache-2.0 (#689)",
+        REPO / "src" / "tycho" / "games" / "star_citizen" / "rsi_telemetry" / "LICENSE",
+    ),
 )
 """Licence texts for what isn't a Python package, kept in the repo (see their README)."""
 
