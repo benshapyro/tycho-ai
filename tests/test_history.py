@@ -221,18 +221,22 @@ def test_the_history_page_lists_searches_and_deletes_sessions(tmp_path: Path) ->
     path = tmp_path / "settings.toml"
     settings.save(Settings(keep_history=True), path)
     store = HistoryFolder(paths.history_dir())
-    store.append("2026-11-22_21-00-00", _route())
-    store.append("2026-11-23_08-00-00", Entry(NOW, "where is Hurston", "In Stanton."))
+    # Days before today, not fixed dates: the page deletes what's over 30 days old.
+    today = datetime.datetime.now().astimezone().replace(hour=8, minute=0, second=0, microsecond=0)
+    last_night = today - datetime.timedelta(hours=11)
+    older, newer = session_id(last_night), session_id(today)
+    store.append(older, _route(last_night))
+    store.append(newer, Entry(today, "where is Hurston", "In Stanton."))
     bridge = Bridge(settings_path=path)
     page: Any = bridge.history()
     assert page["on"] is True
-    assert [s["id"] for s in page["sessions"]] == ["2026-11-23_08-00-00", "2026-11-22_21-00-00"]
-    opened: Any = bridge.history_session("2026-11-22_21-00-00")
+    assert [s["id"] for s in page["sessions"]] == [newer, older]
+    opened: Any = bridge.history_session(older)
     assert opened["entries"][0]["tycho"] == ROUTE
     found: Any = bridge.search_history("Area18 route")
-    assert [f["session"] for f in found["found"]] == ["2026-11-22_21-00-00"]
+    assert [f["session"] for f in found["found"]] == [older]
     assert bridge.search_history("  ")["ok"] is False
-    assert bridge.delete_history("2026-11-22_21-00-00")["ok"] is True
+    assert bridge.delete_history(older)["ok"] is True
     assert bridge.delete_history("../settings")["ok"] is False
     assert path.exists()
     assert bridge.delete_history("all") == {"ok": True, "deleted": 1}
