@@ -216,7 +216,7 @@
           <li><b>OpenRouter</b>, instead of Anthropic: the same Claude through one OpenRouter key (set Who runs the brain under Settings, Advanced). About what Anthropic charges, on your OpenRouter credit. Web search still needs the Anthropic key.</li>
           <li><b>ElevenLabs</b>: gives Tycho its voice. About 0.5 credits a character: a chatty hour is about 4,000 credits. Without it, Tycho answers with sounds.</li>
         </ul>
-        <p class="${presses(s.pack) ? "note" : "warn-line"}" id="keysNote">${presses(s.pack) ? "Without an Anthropic or OpenRouter key, only the built-in phrases work." : brainOnly(s.pack)}</p></div>${await keysView()}`;
+        <p class="${presses(s.pack) ? "note" : "warn-line"}" id="keysNote">${presses(s.pack) ? "Without an Anthropic or OpenRouter key, only the built-in phrases work." : brainOnly(s.pack)}</p></div>${await keysView(true)}`;
     } else if (name === "Talk and listen") {
       // Push-to-talk, the microphone and the voice: how you talk to Tycho and hear it back.
       const ptt = `<div class="card frame"><h3>Push-to-talk</h3>
@@ -771,12 +771,15 @@
   $("#updateNotice").addEventListener("click", () => { view = "settings"; tab = "Updates"; render(); });
 
   /* ---------- keys ---------- */
-  async function keysView() {
+  const FEED = "star-citizen-feed"; // the game's own feed: a passphrase, not a key (#689)
+  async function keysView(setup = false) {
     const keys = await api.keys();
+    if (setup) delete keys[FEED]; // set up once Game feed is on, in Settings
+
     return `<p class="note">Keys are stored in Windows Credential Manager, never in a file or a log, and never by voice. This window never shows one again.</p>
-      <form class="card frame" id="keysForm" autocomplete="off">${Object.entries(keys).map(([id, k]) => `<div class="field"><label for="k-${id}">${esc(k.label)} key${id === "elevenlabs" ? " (optional)" : id === "openrouter" ? " (only if OpenRouter runs the brain)" : ""}</label>
-        ${k.stored ? `<div class="keyrow"><span class="input num" style="flex:1 1 260px">•••• •••• ${esc(k.ends)}</span>${k.unusable ? `<span class="chip bad">Unusable</span>` : `<span class="chip good">Stored</span>`}<button class="btn frame" type="button" data-remove="${id}">Remove</button></div>`
-          : `<div class="keyrow"><input class="input" id="k-${id}" type="password" spellcheck="false" placeholder="${{ anthropic: "sk-ant-…", openrouter: "sk-or-v1-…" }[id] || "sk_…"}"><button class="btn primary frame" type="button" data-store="${id}">Check and store</button></div>`}
+      <form class="card frame" id="keysForm" autocomplete="off">${Object.entries(keys).map(([id, k]) => `<div class="field"><label for="k-${id}">${esc(k.label)} ${id === FEED ? "passphrase (only with Game feed on, in Settings, Privacy)" : `key${id === "elevenlabs" ? " (optional)" : id === "openrouter" ? " (only if OpenRouter runs the brain)" : ""}`}</label>
+        ${k.stored ? `<div class="keyrow"><span class="input num" style="flex:1 1 260px">•••• •••• ${esc(k.ends || "••••")}</span>${k.unusable ? `<span class="chip bad">Unusable</span>` : `<span class="chip good">Stored</span>`}<button class="btn frame" type="button" data-remove="${id}">Remove</button></div>`
+          : `<div class="keyrow"><input class="input" id="k-${id}" type="password" spellcheck="false" placeholder="${{ anthropic: "sk-ant-…", openrouter: "sk-or-v1-…", [FEED]: "The passphrase from the game's Game Telemetry option" }[id] || "sk_…"}"><button class="btn primary frame" type="button" data-store="${id}">Check and store</button></div>`}
         <span class="err" id="e-${id}">${esc(k.problem || "")}</span></div>`).join("")}</form>`;
   }
   function bindKeys() {
@@ -788,13 +791,13 @@
       input.value = "";
       b.disabled = false;
       if (!r.ok) { $("#e-" + id).textContent = r.problem; return; }
-      toast("Key works, and is stored in Windows Credential Manager. Tycho uses it from its next start.");
+      toast(id === FEED ? "Passphrase stored in Windows Credential Manager. Tycho reads the game's feed from its next start, while the game runs with its telemetry on." : "Key works, and is stored in Windows Credential Manager. Tycho uses it from its next start.");
       render();
     }));
     page.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", async () => {
       try {
         const r = await api.remove_key(b.dataset.remove);
-        toast(r.ok ? "Key removed from Windows Credential Manager. Tycho stops using it from its next start." : r.problem);
+        toast(r.ok && b.dataset.remove === FEED ? "Passphrase removed from Windows Credential Manager. Tycho stops reading the game's feed from its next start." : r.ok ? "Key removed from Windows Credential Manager. Tycho stops using it from its next start." : r.problem);
       } catch (e) {
         toast(`Couldn't remove the key: ${e && e.message ? e.message : e}`);
       }

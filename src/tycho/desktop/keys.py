@@ -39,10 +39,12 @@ type Get = Callable[..., _Response]
 class ProviderKeyCheck:
     """Asks the key's own provider. Satisfies ``KeyCheck``."""
 
-    def __init__(self, get: Get = httpx2.get) -> None:
-        self._get = get
+    def __init__(self, get: Get = httpx2.get, probe: Callable[[str], str] | None = None) -> None:
+        self._get, self._probe = get, probe
 
     def check(self, name: str, key: str) -> str:
+        if name == "star-citizen-feed":
+            return self._feed(key)
         request: Mapping[str, tuple[str, dict[str, str]]] = {
             "anthropic": (
                 "https://api.anthropic.com/v1/models?limit=1",
@@ -71,6 +73,17 @@ class ProviderKeyCheck:
             return f"{who} refused that key. Copy it again, or make a new one."
         if response.status_code >= 400:
             return f"{who} answered with an error ({response.status_code}). Try again in a moment."
+        return ""
+
+    def _feed(self, passphrase: str) -> str:
+        """The game's feed is asked, on this PC only: only a running game can refuse a
+        passphrase, so one stored while it's closed is checked at Tycho's next start."""
+        if self._probe is None:
+            from tycho.games import feed_answer
+
+            self._probe = feed_answer
+        if self._probe(passphrase) == "wrong passphrase":
+            return "The game refused that passphrase. Copy it again from the game's options."
         return ""
 
     def credit(self, name: str, key: str) -> str:

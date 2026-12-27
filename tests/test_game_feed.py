@@ -2,12 +2,17 @@
 off unless the player turns it on, only for Star Citizen, the passphrase from the
 credential store."""
 
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from dataclasses import replace
+from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
-from tycho import credentials, games
+from tests.fakes.fake_key_check import FakeKeyCheck
+from tycho import credentials, games, settings
+from tycho.desktop.bridge import Bridge
+from tycho.desktop.keys import ProviderKeyCheck
 from tycho.games.star_citizen import telemetry
 from tycho.packs import STAR_CITIZEN, built_in
 from tycho.settings import Settings
@@ -71,3 +76,73 @@ def test_the_probe_reads_one_frame_at_most() -> None:
     assert telemetry.probe("right", lambda passphrase: iter(())) == "waiting for the game"
     no_game = telemetry.GrpcStream("127.0.0.1:1", timeout=1.0)
     assert telemetry.probe("right", no_game) == "waiting for the game"
+
+
+def test_the_windows_quick_checks_leave_the_feed_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The running Tycho is already reading it: no second connection beside it (#805)."""
+    from tycho.games.star_citizen import checks
+
+    def no_game(*_a: object, **_k: object) -> Generator[None]:
+        return None
+        yield
+
+    def probed() -> object:
+        raise AssertionError("the quick checks opened the feed")
+
+    monkeypatch.setattr(checks, "game_findings", no_game)
+    monkeypatch.setattr(games, "feed_finding", probed)
+    on = Settings(game_feed=True)
+    assert list(games.game_findings(on, None, ask=False, quick=True)) == []  # type: ignore[arg-type]
+    with pytest.raises(AssertionError):
+        list(games.game_findings(on, None, ask=False))  # type: ignore[arg-type]
+
+
+@pytest.fixture
+def vault(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    stored: dict[str, str] = {}
+    monkeypatch.setattr(credentials, "get", stored.get)
+    monkeypatch.setattr(credentials, "set_secret", stored.__setitem__)
+    return stored
+
+
+def test_the_keys_page_stores_the_passphrase_and_shows_none_of_it(
+    tmp_path: Path, vault: dict[str, str]
+) -> None:
+    path = tmp_path / "settings.toml"
+    settings.save(Settings(), path)
+    check = FakeKeyCheck()
+    bridge = Bridge(settings_path=path, key_check=check)
+    words = "my own words 42"  # the player's: spaces and all, any length
+    assert bridge.store_key("star-citizen-feed", f" {words} ") == {
+        "ok": True,
+        "ends": "",
+        "applies": "restart",
+    }
+    assert vault["star-citizen-feed"] == words
+    assert check.checked == ["star-citizen-feed"]
+    shown = bridge.keys()["star-citizen-feed"]
+    assert shown == {"label": "Game feed", "stored": True, "ends": ""}
+    assert "words" not in repr(bridge.keys())
+    empty = bridge.store_key("star-citizen-feed", "  ")
+    assert empty["ok"] is False
+    assert "Paste the passphrase" in str(empty["problem"])
+    assert check.checked == ["star-citizen-feed"]  # not even asked
+
+
+@pytest.mark.parametrize(
+    ("answer", "refused"),
+    [("wrong passphrase", True), ("reading", False), ("waiting for the game", False)],
+)
+def test_the_passphrase_is_checked_with_the_game_only(answer: str, refused: bool) -> None:
+    def no_internet(*_a: object, **_k: object) -> NoReturn:
+        raise AssertionError("the passphrase went to the internet")
+
+    asked: list[str] = []
+
+    def probe(passphrase: str) -> str:
+        asked.append(passphrase)
+        return answer
+
+    problem = ProviderKeyCheck(no_internet, probe).check("star-citizen-feed", "words")
+    assert asked == ["words"]
+    assert ("refused that passphrase" in problem) if refused else problem == ""
