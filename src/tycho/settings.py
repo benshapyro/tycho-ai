@@ -89,13 +89,6 @@ class Settings(BaseModel):
         # Keybinds, the briefing and the look-ups are all loaded at start (ADR 18).
         json_schema_extra=_rule("no", how=FILE_OR_APP),
     )
-    switch_games: bool = Field(
-        default=True,
-        description="Switch to the game you're playing by itself: when another game Tycho "
-        "knows stays in front for a few seconds, Tycho starts again for that game. Off keeps "
-        "the game chosen here.",
-        json_schema_extra=_rule("no", "now", how=FILE_OR_APP),
-    )
     game_root: Path | None = Field(
         default=None,
         description="For Star Citizen: the game's folder, LIVE itself or the folder that "

@@ -45,7 +45,6 @@ if TYPE_CHECKING:
     from tycho.runtime.mapports import Clicker, ScreenReader
     from tycho.runtime.plotting import FailedRoute, Plotter
     from tycho.runtime.ports import Teacher
-    from tycho.runtime.switching import GameSwitch
     from tycho.stt.parakeet import ParakeetTranscriber
 
 log = logging.getLogger("tycho")
@@ -109,7 +108,7 @@ def load_transcriber(
 
 class SpeechModel:
     """The speech model, loaded at the first start and kept for every start after it in
-    the same Tycho: a game switch (#481) or a restart from the window (#295). Loading it
+    the same Tycho: a restart from the window (#295). Loading it
     took 13.7 to 15.9 s of a 16.8 s start on the maintainer's PC (26 and 27 Nov 2026), and
     a restart used to pay it again. It loads again only when ``transcription_device``
     changes; the transcriber handles a graphics card that fails mid-session itself."""
@@ -324,41 +323,6 @@ def watch_for_callouts(
         return None
     on = turned_on(current.callouts)
     return Callouts(game_state, pack.callouts, on, busy=session.busy, say=session.call_out)
-
-
-def watch_for_games(
-    current: Settings,
-    pack: GamePack,
-    session: Session,
-    front: Callable[[], str],
-    *,
-    skip: frozenset[str] = frozenset(),
-    arrived: str = "",
-) -> GameSwitch:
-    """Switching games by itself (#481): every game pack's programs, watched with
-    ``front``, the name of the program in front. ``skip``: games that didn't start this
-    run. ``arrived``: said once, as Tycho starts after switching."""
-    from tycho import settings
-    from tycho.packs import PackError, installed
-    from tycho.runtime.switching import GameSwitch, known_programs
-
-    programs: dict[str, tuple[str, ...]] = {}
-    for game in installed():
-        try:
-            programs[game] = built_in(game).programs
-        except PackError:
-            log.exception("Game pack %s didn't load", game)
-    return GameSwitch(
-        known_programs(programs),
-        pack.id,
-        front=front,
-        busy=session.busy,
-        say=session.call_out,
-        save=lambda game: settings.update({"game": game}),
-        on=current.switch_games,
-        skip=skip,
-        arrived=arrived,
-    )
 
 
 def _search_seconds(open_web: bool) -> tuple[float, float]:

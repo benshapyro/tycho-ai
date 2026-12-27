@@ -31,7 +31,6 @@ from tycho.start.assemble import (
     load_commands,
     load_keybinds,
     watch_for_callouts,
-    watch_for_games,
 )
 from tycho.start.bind import bind_command
 from tycho.start.serve import serve
@@ -176,10 +175,6 @@ def _run(
     previous: Settings | None = None
     """The settings before a restart, while the new game hasn't started yet (#329)."""
     notices: list[str] = []
-    skip: set[str] = set()
-    """Games that didn't start this run: never switched to by themselves again (#481)."""
-    arrived = ""
-    """Said once, as Tycho starts after switching games by itself (#481)."""
     speech = SpeechModel()
     """Loaded at the first start, kept for every restart after it."""
     if crashed is not None:
@@ -196,15 +191,11 @@ def _run(
                 reopen=reopen,
                 notices=notices,
                 try_it=try_it,
-                skip=frozenset(skip),
-                arrived=arrived,
                 speech=speech,
             )
         except GAME_ERRORS as e:
             if previous is None or previous.game == current.game:
                 raise
-            skip.add(current.game)
-            arrived = ""
             # The new game didn't start (its folder isn't there): rather than vanish with
             # the window already closed, go back to the game that ran, and say why (#329).
             current, notices = _back_to(previous, current, str(e))
@@ -213,16 +204,12 @@ def _run(
         finally:
             if starting is not None:
                 starting.close()
-        if code not in (RESTART, SWITCHED, SWITCHED_OPEN):
+        if code != RESTART:
             return code
-        # A new game was picked in the window (#295), or came to the front (#481):
-        # everything loaded at start, again.
+        # A new game was picked in the window (#295): everything loaded at start, again.
         log.info("Restarting with the settings as saved")
         previous, current, notices = current, settings.load(), []
-        reopen, try_it = code != SWITCHED, False
-        arrived = ""
-        if code != RESTART and previous.game != current.game:
-            arrived = SWITCHED_TO.format(name=built_in(current.game).name)
+        reopen, try_it = True, False
         if previous.game != current.game and window and sys.platform == "win32":
             from tycho.desktop.setup import needs_setup
 
@@ -233,20 +220,12 @@ def _run(
                     # Set up like a first run, so the window opens on Try it (#467).
                     current, try_it = settings.load(), True
                 else:
-                    skip.add(current.game)
                     current, notices = _back_to(previous, current, "its setup wasn't finished")
-                    previous, arrived = None, ""
+                    previous = None
 
 
-SWITCHED_TO = "Switched to {name}."
-"""Said once, after Tycho switched games by itself (#481)."""
 RESTART = -1
 """``_start``'s answer when the voice loop stopped to start again (#295)."""
-SWITCHED = -2
-"""``_start``'s answer when another game came to the front and Tycho switched to it by
-itself (#481), with its window closed: it stays closed."""
-SWITCHED_OPEN = -3
-"""As ``SWITCHED``, with Tycho's window open: it opens again on the new game."""
 
 
 GAME_ERRORS = (FileNotFoundError, GameDataError)
@@ -272,16 +251,13 @@ def _start(
     reopen: bool = False,
     notices: Sequence[str] = (),
     try_it: bool = False,
-    skip: frozenset[str] = frozenset(),
-    arrived: str = "",
     speech: SpeechModel | None = None,
 ) -> int:
     """Everything after setup: the speech model, the keybinds, the Tile, the
     microphone, then listening. ``RESTART`` if the window asked to start again;
     ``reopen`` opens the window once listening, as it was before a restart. ``notices``
     are shown on the Tile once it's up (why a new game didn't start, #329). ``try_it``
-    opens the window once listening, on setup's Try it (ADR 17). ``skip`` and ``arrived``
-    are for switching games by itself (``watch_for_games``, #481)."""
+    opens the window once listening, on setup's Try it (ADR 17)."""
     from tycho.address import Address, Pronouncing
     from tycho.audio.microphone import Microphone
     from tycho.eyes.windows import WindowsCamera, WindowsScreenReader
@@ -291,7 +267,6 @@ def _start(
         WindowsClicker,
         WindowsFocusCheck,
         WindowsKeySender,
-        foreground_executable,
     )
     from tycho.runtime.actionlog import FileActionLog
     from tycho.tile import record as tile_record
@@ -413,12 +388,6 @@ def _start(
         live["confirm_seconds"] = lambda v: session.set_confirm_seconds(_float(v))
         live["look_at_screen"] = lambda v: session.set_looking(v is True)
         callouts = watch_for_callouts(current, pack, game_state, session)
-        switch = None  # only with the tray, whose restart starts the new game (#481)
-        if window and sys.platform == "win32":
-            switch = watch_for_games(
-                current, pack, session, foreground_executable, skip=skip, arrived=arrived
-            )
-            live["switch_games"] = switch.turn_on
         if callouts is not None:
             live["callouts"] = callouts.turn_on
         tile.on_stopped = lambda _why: session.tell(TILE_STOPPED)  # said, once (#297)
@@ -435,12 +404,11 @@ def _start(
                     live,
                     display,
                     requests,
-                    serve=lambda stop: serve(session, store, stop, callouts, switch),
+                    serve=lambda stop: serve(session, store, stop, callouts),
                     reopen=reopen,
                     windowed=WINDOWED,
                     recent=recent.exchanges,
                     try_it=try_it,
-                    switch=switch,
                     learning=school,
                 )
                 if outcome == "failed":
@@ -455,8 +423,6 @@ def _start(
                 display.close()
     if mic.overflows:
         log.warning("The microphone dropped audio %d time(s)", mic.overflows)
-    if restart and switch is not None and switch.switched is not None:
-        return SWITCHED_OPEN if switch.reopen else SWITCHED
     return RESTART if restart else 0
 
 
