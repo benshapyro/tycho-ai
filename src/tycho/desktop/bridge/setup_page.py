@@ -198,6 +198,8 @@ class SetupPage(SettingsPage, CommandsPage):
         ]
         if missing:
             return {"ok": False, "problem": f"Tycho still needs {' and '.join(missing)}."}
+        if retired_game(self._path) is not None:
+            settings.update({"game": current.game}, self._path)  # the note was shown: once
         self._capture.set()
         self._finish()
         return {"ok": True, "first_run": self._first_run}

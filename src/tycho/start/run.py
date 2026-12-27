@@ -154,6 +154,8 @@ def _run(
         # The file chose a game Tycho no longer has (ADR 20): Star Citizen, and setup says so.
         print(RETIRED.format(name=gone))
         log.warning("Settings chose %s, which Tycho no longer has", gone)
+        if not (window and sys.platform == "win32"):
+            settings.update({"game": current.game})  # no setup to show it in: said once
     try_it = False
     """A first run was set up in the window: it opens again on setup's Try it (ADR 17)."""
     if window and sys.platform == "win32":

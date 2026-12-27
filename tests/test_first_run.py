@@ -196,6 +196,27 @@ def test_setup_can_finish_only_with_a_game_and_a_button(path: Path) -> None:
     assert finished == ["start"]
 
 
+def test_a_world_of_warcraft_player_sees_the_note_once_then_star_citizen(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 20: a file that chose World of Warcraft: Forever opens setup with a note, and
+    finishing setup writes Star Citizen, so the next start goes straight in (#793)."""
+    from tycho import paths
+
+    monkeypatch.setattr(paths, "settings_file", lambda: path)
+    written = 'push_to_talk = "mouse:0x06"\ngame_channel = "PTU"\ngame = "wow-forever"\n'
+    path.write_text(written, encoding="utf-8")
+    pc = FakeSetupPC()
+    assert setup.needs_setup(settings.load(path), pc)  # only for the note: all else is set
+    bridge = _bridge(path, pc, first_run=True)
+    assert "World of Warcraft: Forever" in str(bridge.setup_state()["retired"])
+    # The player clicks Next through every step, changing nothing, then Start Tycho.
+    assert bridge.finish_setup()["ok"] is True
+    assert 'game = "wow-forever"' not in path.read_text(encoding="utf-8")
+    assert not setup.needs_setup(settings.load(path), pc)
+    assert not bridge.setup_state()["retired"]
+
+
 def test_on_a_first_run_choices_apply_at_start_and_later_at_restart(path: Path) -> None:
     assert _bridge(path, first_run=True).capture_push_to_talk()["applies"] == "start"
     assert _bridge(path).capture_push_to_talk()["applies"] == "restart"
