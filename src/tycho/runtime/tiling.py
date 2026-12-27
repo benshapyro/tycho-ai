@@ -4,6 +4,7 @@ bring back a card, or show the last answer to read (ADR 16). Out of ``session.py
 
 from tycho.runtime.messages import Progress, Result, Status, Trace
 from tycho.runtime.ports import Display
+from tycho.runtime.watching import seen_card
 from tycho.tile import Card
 from tycho.tile.cards import long_answer
 
@@ -64,3 +65,5 @@ def to_tile(display: Display, result: Result, *, listening: bool, confirm_second
             display.show(result.card, asked=result.heard, said=result.say)
     elif result.status == "asking" and result.question:
         display.ask(result.question, confirm_seconds)
+    elif result.seen:  # what the game's own feed showed, drawn here and never sent (#689)
+        display.show(seen_card(result.seen))
