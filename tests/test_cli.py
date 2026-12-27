@@ -391,20 +391,6 @@ def test_tycho_actions_finds_names_by_label_and_by_what_players_say(
     assert cli.main(["actions", "zzqq"]) == 1
 
 
-def test_actions_for_an_advisor_game_says_there_are_none(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """#338: with World of Warcraft: Forever chosen, it read Star Citizen's keybinds."""
-
-    def install(current: settings.Settings) -> object:
-        raise AssertionError("an advisor game has no keybinds to find")
-
-    monkeypatch.setattr(commands, "find_install", install)
-    monkeypatch.setattr(settings, "load", lambda: settings.Settings(game="wow-forever"))
-    assert cli.main(["actions", "jump"]) == 1
-    assert "World of Warcraft: Forever has no actions" in capsys.readouterr().out
-
-
 def test_a_keybind_change_warms_the_brain_again(monkeypatch: pytest.MonkeyPatch) -> None:
     """#60: ``_refresh_keybinds`` never asked for a warm-up, so the first request after a
     rebind was about 3 s cold. Only a change asks."""
@@ -650,16 +636,6 @@ def test_tycho_check_says_a_stored_key_is_unusable_not_missing(
     assert "stored but unusable" in finding["detail"]
     assert "no " + ("Anthropic" if name == "anthropic" else "ElevenLabs") not in finding["detail"]
     assert f"key set {name}" in finding["fix"]
-
-
-def test_check_reads_no_fleet_for_a_game_without_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    # #413, as #339: World of Warcraft: Forever names no fleet, so no fleet file is read.
-    def never(_pack: object) -> Iterator[Finding]:
-        raise AssertionError("a fleet check for a game without a fleet")
-
-    monkeypatch.setattr(doctor, "fleet_findings", never)
-    findings = list(doctor.checks(settings.Settings(game="wow-forever"), quick=True, ask=False))
-    assert findings
 
 
 def test_bind_second_adds_a_stick_button_and_remove_second_takes_it_off(

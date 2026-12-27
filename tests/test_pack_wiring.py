@@ -14,7 +14,7 @@ import pytest
 
 from tests.fakes.fake_audio import FakeAudioSource
 from tests.fakes.fake_keys import FakeFocus, FakeKeySender
-from tests.fakes.fake_pack import FOLDER, REGISTRY, FakeGameKeybinds, fake_pack
+from tests.fakes.fake_pack import FOLDER, REGISTRY, FakeGameKeybinds, advisor_pack, fake_pack
 from tests.fakes.fake_runtime import FakeFeedback, FakeTranscriber
 from tycho import brain_choice, credentials
 from tycho.brain.claude import ClaudeBrain
@@ -138,7 +138,7 @@ def test_game_log_is_read_only_for_a_pack_with_a_game_state_part(
 
 def test_a_pack_without_ships_or_a_fleet_builds_neither(monkeypatch: pytest.MonkeyPatch) -> None:
     """#339: every pack built Star Citizen's ship look-up and fleet, and got its fleet
-    line, even World of Warcraft: Forever, which names neither."""
+    line, even an advisor game, which names neither."""
     import tycho.games.star_citizen.ship_lookup
     from tycho.games.star_citizen import fleet
 
@@ -147,7 +147,7 @@ def test_a_pack_without_ships_or_a_fleet_builds_neither(monkeypatch: pytest.Monk
 
     monkeypatch.setattr(tycho.games.star_citizen.ship_lookup, "ShipLookup", never)
     monkeypatch.setattr(fleet.Fleet, "load", never)
-    brain = _brain(built_in("wow-forever"))
+    brain = _brain(advisor_pack())
     assert "update_fleet" not in brain._lookups
     asyncio.run(brain.close())
 

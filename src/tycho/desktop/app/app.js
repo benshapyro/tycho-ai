@@ -304,7 +304,7 @@
         <span class="err" id="finishErr"></span></div>`;
     }
     const last = step === STEPS.length - 1;
-    page.innerHTML = `<h1>${firstRun ? "Welcome to Tycho" : "Setup"}</h1><p class="lede">${lede}</p>${stepper(s)}${body}${stepNav(ok, last ? (firstRun ? "Start Tycho" : "Done") : "Next")}`;
+    page.innerHTML = `<h1>${firstRun ? "Welcome to Tycho" : "Setup"}</h1><p class="lede">${lede}</p>${s.retired && step === 0 ? `<p class="warn-line" id="retired">${esc(s.retired)}</p>` : ""}${stepper(s)}${body}${stepNav(ok, last ? (firstRun ? "Start Tycho" : "Done") : "Next")}`;
     bindSetup(s);
   }
 

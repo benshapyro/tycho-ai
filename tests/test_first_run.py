@@ -32,22 +32,6 @@ def test_a_fresh_install_needs_setup() -> None:
     assert MISSING.found is False
 
 
-def test_a_game_that_reads_nothing_from_its_folder_needs_none(path: Path) -> None:
-    # World of Warcraft: Forever (#300): an advisor pack with no install part. A PC without
-    # Star Citizen must still get through setup and start (the review of #335).
-    pc = FakeSetupPC()  # no game found
-    wow = Settings(game="wow-forever", push_to_talk="mouse:0x06")
-    assert not setup.needs_setup(wow, pc)
-    assert setup.needs_setup(Settings(push_to_talk="mouse:0x06"), pc)  # Star Citizen still is
-    settings.save(wow, path)
-    bridge = _bridge(path, pc)
-    state = bridge.setup_state()
-    assert state["game"]["needed"] is False  # type: ignore[index]
-    assert state["game"]["name"] == "World of Warcraft: Forever"  # type: ignore[index]
-    assert state["ready"] is True
-    assert bridge.finish_setup() == {"ok": True, "first_run": False}
-
-
 def test_a_game_with_no_folder_to_find_never_needs_one() -> None:
     # An advisor pack has no install part: Star Citizen missing isn't a reason to stop
     # in setup (#344). Push-to-talk is still needed.
@@ -210,6 +194,27 @@ def test_setup_can_finish_only_with_a_game_and_a_button(path: Path) -> None:
     bridge.capture_push_to_talk()
     assert bridge.finish_setup() == {"ok": True, "first_run": True}
     assert finished == ["start"]
+
+
+def test_a_world_of_warcraft_player_sees_the_note_once_then_star_citizen(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 20: a file that chose World of Warcraft: Forever opens setup with a note, and
+    finishing setup writes Star Citizen, so the next start goes straight in (#793)."""
+    from tycho import paths
+
+    monkeypatch.setattr(paths, "settings_file", lambda: path)
+    written = 'push_to_talk = "mouse:0x06"\ngame_channel = "PTU"\ngame = "wow-forever"\n'
+    path.write_text(written, encoding="utf-8")
+    pc = FakeSetupPC()
+    assert setup.needs_setup(settings.load(path), pc)  # only for the note: all else is set
+    bridge = _bridge(path, pc, first_run=True)
+    assert "World of Warcraft: Forever" in str(bridge.setup_state()["retired"])
+    # The player clicks Next through every step, changing nothing, then Start Tycho.
+    assert bridge.finish_setup()["ok"] is True
+    assert 'game = "wow-forever"' not in path.read_text(encoding="utf-8")
+    assert not setup.needs_setup(settings.load(path), pc)
+    assert not bridge.setup_state()["retired"]
 
 
 def test_on_a_first_run_choices_apply_at_start_and_later_at_restart(path: Path) -> None:
@@ -554,26 +559,12 @@ def test_capture_binding_stops_when_cancelled() -> None:
     assert calls[0] == 4
 
 
-def test_push_to_talk_conflicts_are_star_citizens_only_when_it_is_the_game(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """#341: with World of Warcraft: Forever chosen, a button Star Citizen uses still
-    showed "It also does something in the game"."""
-    import tycho.games
-
-    def install(current: Settings) -> object:
-        raise AssertionError("Star Citizen's keybinds read for another game")
-
-    monkeypatch.setattr(tycho.games, "find_install", install)
-    assert setup.WindowsPC().conflicts("mouse:0x06", Settings(game="wow-forever")) == []
-
-
 def test_setup_starts_with_the_games_and_the_chosen_ones_own_words(path: Path) -> None:
     """#364: setup named Star Citizen itself. Now the page gets the games to choose from
     and the chosen pack's text, and says what Tycho still needs."""
     bridge = _bridge(path, first_run=True)
     state: Any = bridge.setup_state()
-    assert [p["id"] for p in state["packs"]] == ["star-citizen", "wow-forever"]
+    assert [p["id"] for p in state["packs"]] == ["star-citizen"]
     assert state["pack"]["id"] == "star-citizen"
     assert state["pack"]["can_press"] is True
     assert state["pack"]["examples"][0] == "gear down"
@@ -588,16 +579,6 @@ def test_setup_starts_with_the_games_and_the_chosen_ones_own_words(path: Path) -
         "names": ["George", "Sarah", "Lily", "Brian"],
         "key": False,
     }
-
-    # Choosing another game on a first run saves it; nothing is running to restart.
-    assert bridge.set("game", "wow-forever")["applies"] == "restart"
-    state = bridge.setup_state()
-    assert state["pack"]["name"] == "World of Warcraft: Forever"
-    assert state["pack"]["can_press"] is False
-    assert "Blizzard" in state["pack"]["why"]
-    assert state["pack"]["folder_help"] == ""
-    assert state["game"]["needed"] is False
-    assert state["todo"] == [{"step": "Push-to-talk", "what": "a push-to-talk button"}]
 
 
 def test_what_leaves_the_pc_follows_the_game_and_the_settings(path: Path) -> None:
@@ -627,32 +608,12 @@ def test_what_leaves_the_pc_follows_the_game_and_the_settings(path: Path) -> Non
     assert leaves[0]["to"] == "OpenRouter, then Anthropic"
     assert "Off now" in leaves[3]["when"]
 
-    # An advisor game with no look-ups: no keybinds to send, no search, no game services.
-    settings.update({"game": "wow-forever"}, path)
-    leaves = bridge.setup_state()["leaves"]
-    assert [row["to"] for row in leaves] == [
-        "OpenRouter, then Anthropic",
-        "ElevenLabs",
-        "The key's own provider",
-        "OpenRouter, then Anthropic",  # past conversations, asked about (#484)
-        "GitHub",
-        "Hugging Face",
-    ]
-    assert "bound actions" not in leaves[0]["what"]
-
 
 def test_a_game_about_to_be_picked_shows_its_own_setup_and_changes_nothing(path: Path) -> None:
     """#364: picking a game in Settings switched at once, with no word on what Tycho
     does there."""
     settings.update({"push_to_talk": "mouse:0x06", "game_channel": "PTU"}, path)
     bridge = _bridge(path)
-    shown: Any = bridge.pack_setup("wow-forever")
-    assert shown["ok"] is True
-    assert shown["chosen"] is False
-    assert shown["pack"]["name"] == "World of Warcraft: Forever"
-    assert len(shown["pack"]["examples"]) == 3
-    assert shown["game"]["needed"] is False
-    assert settings.load(path).game == "star-citizen"
     here: Any = bridge.pack_setup("star-citizen")
     assert here["chosen"] is True
     assert here["game"]["found"] is True

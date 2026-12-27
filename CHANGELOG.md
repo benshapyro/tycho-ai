@@ -22,6 +22,9 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 - Switching games, or restarting Tycho from its window, no longer loads the speech model again: Tycho keeps the one it loaded when it started, so it's listening again in a second or two instead of about 17 seconds. It loads again only if you change where speech recognition runs. ([#781](https://github.com/benshapyro/tycho-ai/pull/781))
 - A phrase you add or remove on the What to say page works on your very next request. Before, it applied the next time Tycho started. ([#51](https://github.com/benshapyro/tycho-ai/issues/51))
 
+### Removed
+- World of Warcraft: Forever is gone: Tycho is for Star Citizen only from now on, so it can use the game's official tools ([ADR 20](docs/adr/0020-star-citizen-only.md)). If you played World of Warcraft: Forever with Tycho, it opens on setup the first time you start it, with a note saying so, and you pick Star Citizen or close it. Your notes, history and keys stay where they are. To keep using it in World of Warcraft: Forever, install Tycho 1.0.0 again from its GitHub release.
+
 ### Fixed
 - Words about missiles ("launch missiles", "missiles away") can never engage the quantum drive. When Claude picks the quantum drive for words that don't name it, Tycho asks what you meant instead of asking you to confirm the jump. "Engage quantum", "jump" and "punch it" work as before. ([#756](https://github.com/benshapyro/tycho-ai/issues/756))
 

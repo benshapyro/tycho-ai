@@ -39,13 +39,6 @@ def test_the_game_setting_lists_each_pack_with_its_mode_and_why(path: Path) -> N
             "why": "",
             "accent": "#9fd8ff",  # Tycho's own
         },
-        {
-            "id": "wow-forever",
-            "name": "World of Warcraft: Forever",
-            "mode": "advisor",
-            "why": built_in("wow-forever").why,
-            "accent": "#f0c674",
-        },
     ]
     assert "packs" not in rows["game_channel"]
 

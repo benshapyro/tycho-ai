@@ -361,10 +361,3 @@ def test_cancelling_the_file_dialog_changes_nothing(tmp_path: Path) -> None:
     bridge, fleet_file = _bridge(tmp_path, None)
     assert bridge.choose_hangar_file() == {"ok": False, "cancelled": True}
     assert not fleet_file.exists()
-
-
-def test_the_page_offers_the_import_only_for_a_game_with_a_fleet(tmp_path: Path) -> None:
-    bridge, _ = _bridge(tmp_path, None)
-    assert "ccugame.app" in str(bridge.settings()["hangar"])
-    settings.save(Settings(game="wow-forever"), tmp_path / "settings.toml")
-    assert bridge.settings()["hangar"] is None

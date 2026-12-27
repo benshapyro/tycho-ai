@@ -70,7 +70,7 @@ def test_star_citizens_briefing_is_byte_for_byte_what_it_was_before_packs() -> N
 
 def test_star_citizen_is_the_pack_tycho_ships() -> None:
     pack = built_in(STAR_CITIZEN)
-    assert installed() == ("star-citizen", "wow-forever")
+    assert installed() == ("star-citizen",)
     assert (pack.id, pack.name, pack.version, pack.format) == (
         "star-citizen",
         "Star Citizen",
@@ -554,7 +554,6 @@ def test_a_pack_s_sample_card_is_checked(tmp_path: Path) -> None:
     sample = load_pack(folder, built_in=False, registry=REGISTRY).tile.sample
     assert sample is not None
     assert sample.rows == (("a", "b", "1"),)
-    assert built_in("wow-forever").tile.sample is not None
 
 
 def test_a_pack_names_only_its_own_kinds_of_card(tmp_path: Path) -> None:
@@ -571,7 +570,6 @@ def test_a_pack_names_only_its_own_kinds_of_card(tmp_path: Path) -> None:
         "fleet": "Your fleet",
         "loadout": "Ship loadouts",
     }
-    assert dict(built_in("wow-forever").tile.cards) == {}
 
 
 def test_every_kind_of_card_has_a_name_or_is_a_games_own() -> None:

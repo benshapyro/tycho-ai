@@ -168,7 +168,7 @@ def test_a_first_run_for_a_game_tycho_presses_keys_in(setup: Setup, vault: dict[
 
     # 1. The game first: every game offered, and the chosen one in its pack's own words.
     setup.at("Game")
-    expect(page.locator("[data-game]")).to_have_count(2)
+    expect(page.locator("[data-game]")).to_have_count(1)
     expect(page.locator("[data-game='star-citizen']")).to_have_attribute("aria-pressed", "true")
     card = page.locator("#packCard")
     expect(card).to_contain_text("Tycho in Star Citizen")
@@ -275,125 +275,6 @@ def test_a_first_run_for_a_game_tycho_presses_keys_in(setup: Setup, vault: dict[
     assert setup.finished == [True]
 
 
-def test_a_first_run_for_a_game_tycho_only_advises_in(setup: Setup, vault: dict[str, str]) -> None:
-    page = setup.page
-    # 1. Pick the other game. Nothing about the first game is left on the page.
-    page.locator("[data-game='wow-forever']").click()
-    expect(page.locator("[data-game='wow-forever']")).to_have_attribute("aria-pressed", "true")
-    assert setup.saved().game == "wow-forever"
-    card = page.locator("#packCard")
-    expect(card).to_contain_text("Tycho in World of Warcraft: Forever")
-    # Advisor only, with the pack's why; no switch can turn key presses on.
-    expect(page.locator("#packMode")).to_contain_text("Advisor only: Tycho presses no keys")
-    expect(page.locator("#packMode")).to_contain_text("Blizzard's rules")
-    expect(card.get_by_role("switch")).to_have_count(0)
-    # It needs no folder (#341 item 4): nothing to choose, and Next works.
-    expect(page.locator("#packFolder")).to_have_text(
-        "✓ Tycho needs nothing from the game's folder."
-    )
-    expect(page.locator("#folder")).to_have_count(0)
-    assert "Star Citizen" not in card.inner_text()
-    assert "RSI" not in page.locator("main").inner_text()
-
-    # 2. Keys: an advisor answers nothing without a key for the brain, and says so.
-    setup.next()
-    setup.at("Keys")
-    expect(page.locator(".card .warn-line")).to_contain_text(
-        "needs an Anthropic or OpenRouter key to answer in World of Warcraft: Forever"
-    )
-    page.locator("#k-elevenlabs").fill(ELEVENLABS)
-    page.locator("[data-store='elevenlabs']").click()
-    expect(page.locator("#keysForm")).to_contain_text(ELEVENLABS[-4:])
-
-    # 3. Push-to-talk can be skipped; the voice is offered plainly, as the key is stored.
-    setup.next()
-    setup.at("Talk and listen")
-    expect(page.locator(".card").first).to_contain_text("Tycho can't start without one")
-    expect(page.locator("#noVoice")).to_have_count(0)
-    page.locator("[data-voice='Lily']").click()
-    expect(page.locator("[data-voice='Lily']")).to_have_attribute("aria-pressed", "true")
-
-    # 4. What leaves the PC: no keybinds, no web search and no look-ups for this game.
-    setup.next()
-    setup.at("Privacy")
-    leaves = page.locator("table.leaves")
-    expect(leaves).to_contain_text("What you said, as text")
-    assert "bound actions" not in leaves.inner_text()
-    assert "web search" not in leaves.inner_text()
-    assert "UEX" not in leaves.inner_text()
-    # A player who never answers the crash question sends nothing: it stays unanswered.
-    expect(page.locator("#crashCard [data-crash][aria-pressed='true']")).to_have_count(0)
-    # Tycho can't look at a game with no window, so it isn't asked, or listed (#31).
-    expect(page.locator("#lookCard")).to_have_count(0)
-    assert "picture" not in leaves.inner_text()
-
-    # 5. The skipped button is what's missing: Start waits, and a button goes back for it.
-    setup.next()
-    setup.at("Try it")
-    expect(page.locator("ul.say li")).to_have_count(3)
-    expect(page.locator("ul.say")).to_contain_text("Skyborne")
-    expect(page.locator("#noBrain")).to_contain_text("Tycho can't answer in World of Warcraft")
-    expect(page.locator("#todo")).to_contain_text("a push-to-talk button")
-    expect(page.get_by_role("button", name="Start Tycho")).to_be_disabled()
-    page.get_by_role("button", name="Go to Talk and listen").click()
-    setup.at("Talk and listen")
-    page.get_by_role("button", name="Choose a button").click()
-    expect(page.locator("#pttName")).to_have_text("Mouse side (forward)")
-    for _ in range(2):
-        setup.next()
-    setup.at("Try it")
-    expect(page.locator("#todo")).to_have_count(0)
-    page.get_by_role("button", name="Start Tycho").click()
-    expect(page.get_by_role("heading", name="Starting Tycho…")).to_be_visible()
-    assert setup.finished == [True]
-    assert setup.saved().game == "wow-forever"
-    assert setup.saved().voice == "Lily"
-    assert setup.saved().crash_reports is None
-
-
-def test_picking_another_game_in_settings_shows_its_own_setup_first(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    settings.save(
-        Settings(
-            push_to_talk="mouse:0x06",
-            game_channel="PTU",
-            crash_reports=False,
-            look_at_screen=False,
-            keep_history=False,
-        ),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    page = setup.page
-    page.get_by_role("button", name="Settings", exact=True).click()
-    page.get_by_role("tab", name="Game and controls").click()
-    page.locator("[data-pick='game'][data-v='wow-forever']").click()
-    # Not switched yet: the new game's pack says what Tycho does there.
-    expect(page.get_by_role("heading", name="Set up World of Warcraft: Forever")).to_be_visible()
-    assert setup.saved().game == "star-citizen"
-    assert setup.restarts == []
-    expect(page.locator("#packMode")).to_contain_text("Advisor only: Tycho presses no keys")
-    expect(page.locator("#packFolder")).to_contain_text("needs nothing from the game's folder")
-    expect(page.locator("ul.say li")).to_have_count(3)
-    # Back changes nothing.
-    page.get_by_role("button", name="Back").click()
-    expect(page.get_by_role("heading", name="Settings")).to_be_visible()
-    assert setup.saved().game == "star-citizen"
-    # Use it: saved, and Tycho restarts with it (#295).
-    page.locator("[data-pick='game'][data-v='wow-forever']").click()
-    page.get_by_role("button", name="Use World of Warcraft: Forever").click()
-    expect(page.locator("#toastText")).to_contain_text("Tycho restarts with it now")
-    assert setup.saved().game == "wow-forever"
-    assert setup.restarts == [True]
-    # And back to a game with key actions: its folder and its key presses are shown first.
-    page.locator("[data-pick='game'][data-v='star-citizen']").click()
-    expect(page.get_by_role("heading", name="Set up Star Citizen")).to_be_visible()
-    expect(page.locator("#packMode")).to_contain_text("presses your own keybinds there")
-    expect(page.locator("#packFolder")).to_contain_text("Found in")
-    setup.close()
-
-
 def test_a_player_set_up_before_crash_reports_is_asked_once(
     browser: Browser, path: Path, vault: dict[str, str]
 ) -> None:
@@ -478,21 +359,6 @@ def test_a_second_push_to_talk_button_is_added_and_removed_in_setup(
     page.locator("#remove2").click()
     expect(page.get_by_role("button", name="Add a second button")).to_be_visible()
     assert settings.load(path).push_to_talk_2 is None
-    setup.close()
-
-
-def test_a_skipped_key_is_still_to_do_where_the_brain_is_all_there_is(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    """#448: only a game with built-in phrases can do without a brain key."""
-    settings.save(Settings(game="wow-forever"), path)
-    setup = Setup(browser, path)
-    page = setup.page
-    setup.at("Game")
-    setup.next()
-    setup.at("Keys")
-    setup.next()
-    expect(page.locator(".steps li").nth(1)).to_have_class("todo")
     setup.close()
 
 
@@ -608,76 +474,6 @@ def test_the_one_crash_question_comes_before_the_table(
     expect(first.page.locator("main > .card").nth(-2)).to_have_id("lookCard")
     expect(first.page.locator("main > .card").last).to_have_id("historyCard")
     first.close()
-
-
-def test_a_game_tycho_only_advises_in_has_no_empty_pages(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    """The design review: an advisor game showed an empty commands table with a column
-    for keys, and another game's folder settings."""
-    settings.save(
-        Settings(
-            game="wow-forever",
-            push_to_talk="mouse:0x06",
-            crash_reports=False,
-            look_at_screen=False,
-            keep_history=False,
-        ),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    page = setup.page
-    page.get_by_role("button", name="What to say").click()
-    expect(page.locator("#noCommands")).to_contain_text("ask in your own words")
-    expect(page.locator("table")).to_have_count(0)
-    page.get_by_role("button", name="Settings", exact=True).click()
-    page.get_by_role("tab", name="Game and controls").click()
-    expect(page.locator(".set", has_text=re.compile("^Push-to-talk"))).to_have_count(1)
-    page.get_by_role("tab", name="Advanced").click()
-    expect(page.locator(".set", has_text="Brain model")).to_have_count(1)
-    expect(page.locator(".set", has_text="Game folder")).to_have_count(0)
-    expect(page.locator(".set", has_text="Game channel")).to_have_count(0)
-    names = [r["name"] for g in setup.bridge.settings()["groups"] for r in g["rows"]]  # type: ignore[index,union-attr]
-    assert "game_root" not in names
-    assert "game" in names
-    setup.close()
-    # A game with a folder keeps them.
-    settings.save(
-        Settings(
-            push_to_talk="mouse:0x06", crash_reports=False, look_at_screen=False, keep_history=False
-        ),
-        path,
-    )
-    there = Setup(browser, path, first_run=False)
-    there.page.get_by_role("button", name="Settings", exact=True).click()
-    there.page.get_by_role("tab", name="Advanced").click()
-    expect(there.page.locator(".set", has_text="Game folder")).to_have_count(1)
-    there.close()
-
-
-def test_an_advisor_games_commands_page_says_the_files_warnings(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    """#448: the "Just ask" card left out what was wrong in the player's commands file."""
-    settings.save(
-        Settings(
-            game="wow-forever",
-            push_to_talk="mouse:0x06",
-            crash_reports=False,
-            look_at_screen=False,
-            keep_history=False,
-        ),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    shown = setup.bridge.commands()
-    warning = "'jump': 'stop' is one of Tycho's own words, so it never runs the command"
-    setup.bridge.commands = lambda: {**shown, "warnings": [warning]}  # type: ignore[method-assign]
-    page = setup.page
-    page.get_by_role("button", name="What to say").click()
-    expect(page.locator("#noCommands")).to_contain_text("ask in your own words")
-    expect(page.locator("#noCommands .warn-line")).to_have_text(warning)
-    setup.close()
 
 
 def test_a_view_change_fetches_the_settings_once(
@@ -803,7 +599,6 @@ def test_the_places_are_down_the_side_and_home_shows_one_thing_to_fix(
     left, the game under them, at most one thing to fix on Home, and the Tile on its own."""
     settings.save(
         Settings(
-            game="wow-forever",
             push_to_talk="mouse:0x06",
             crash_reports=False,
             look_at_screen=False,
@@ -822,8 +617,7 @@ def test_the_places_are_down_the_side_and_home_shows_one_thing_to_fix(
     # Each place by its name; Home and What to say may carry a count once checks come in.
     places = ["Home", "What to say", "Memory", "History", "The Tile", "Settings"]  # #483, #484
     expect(nav).to_have_text([re.compile(rf"^{p}\b") for p in places])
-    expect(page.locator("#gameBox")).to_contain_text("World of Warcraft: Forever")
-    expect(page.locator("#gameBox")).to_contain_text("Tycho only talks")
+    expect(page.locator("#gameBox")).to_contain_text("Star Citizen")
     # Home: no brain key here, so there's something to fix, and only one shows.
     expect(page.locator("#homeState")).to_be_visible()
     expect(page.locator("#oneFix")).to_have_count(1)
@@ -841,11 +635,8 @@ def test_the_places_are_down_the_side_and_home_shows_one_thing_to_fix(
     expect(page.get_by_role("tab")).to_have_text(
         ["Voice", "Game and controls", "Safety", "Privacy", "Keys", "Updates", "Advanced"]
     )
-    # Switch game opens the game choice in Settings.
-    page.locator("#switchGame").click()
-    expect(page.get_by_role("tab", name="Game and controls")).to_have_attribute(
-        "aria-selected", "true"
-    )
+    # With one game (ADR 20) Home offers no game to switch to.
+    expect(page.locator("#switchGame")).to_have_count(0)
     # Run again with something missing, the places stay: Home is a click away.
     page.get_by_role("button", name="Home").click()
     page.locator("#redo").click()
@@ -867,27 +658,6 @@ def test_the_game_box_says_tycho_only_talks_with_key_actions_off(
     )
     setup = Setup(browser, path, first_run=False)
     expect(setup.page.locator("#gameBox")).to_contain_text("Tycho only talks")
-    setup.close()
-
-
-def test_the_window_takes_the_games_own_colour(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    """ADR 17 (amended): one accent per game, from the game's pack."""
-    settings.save(
-        Settings(
-            push_to_talk="mouse:0x06",
-            crash_reports=False,
-            look_at_screen=False,
-            keep_history=False,
-            game="wow-forever",
-        ),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    expect(setup.page.locator("#gameBox")).to_contain_text("World of Warcraft")
-    accent = "getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()"
-    assert setup.page.evaluate(accent) == "#f0c674"
     setup.close()
 
 
@@ -1167,9 +937,7 @@ def test_a_first_runs_try_it_says_the_window_comes_back(setup: Setup) -> None:
     assert setup.trying == []
 
 
-@pytest.mark.parametrize(
-    ("game", "own"), [("star-citizen", ["Ship specs", "Your fleet"]), ("wow-forever", [])]
-)
+@pytest.mark.parametrize(("game", "own"), [("star-citizen", ["Ship specs", "Your fleet"])])
 def test_the_tile_page_lists_the_games_own_kinds_of_card(
     browser: Browser, path: Path, vault: dict[str, str], game: Game, own: list[str]
 ) -> None:
@@ -1206,31 +974,6 @@ def test_the_tile_page_lists_the_games_own_kinds_of_card(
     setup.close()
 
 
-def test_a_kind_hidden_in_another_game_stays_hidden(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    """Review of #466: WoW: Forever has no ship cards, so it shows no switch for them,
-    but hiding a list there keeps Star Citizen's ship cards hidden."""
-    settings.save(
-        Settings(
-            push_to_talk="mouse:0x06",
-            crash_reports=False,
-            look_at_screen=False,
-            keep_history=False,
-            game="wow-forever",
-            tile_hidden_cards="ship",
-        ),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    page = setup.page
-    page.locator("nav [data-view='tile']").click()
-    page.locator("[data-card='list']").click()
-    expect(page.locator("[data-card='list']")).to_have_attribute("aria-pressed", "false")
-    assert setup.saved().tile_hidden_cards == "ship, list"
-    setup.close()
-
-
 def test_the_speaking_up_switches_turn_kinds_on_and_quick_clicks_add_up(
     browser: Browser, path: Path, vault: dict[str, str]
 ) -> None:
@@ -1262,28 +1005,6 @@ def test_the_speaking_up_switches_turn_kinds_on_and_quick_clicks_add_up(
     page.locator("[data-callout='quantum']").click()
     expect(page.locator("[data-callout='quantum']")).to_have_attribute("aria-checked", "false")
     assert setup.saved().callouts == "monitored_space"
-    setup.close()
-
-
-def test_a_game_with_no_callouts_says_so(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    settings.save(
-        Settings(
-            push_to_talk="mouse:0x06",
-            crash_reports=False,
-            look_at_screen=False,
-            keep_history=False,
-            game="wow-forever",
-        ),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    page = setup.page
-    page.get_by_role("button", name="Settings", exact=True).click()
-    page.get_by_role("tab", name="Voice").click()
-    expect(page.get_by_text("This game has nothing to speak up about.")).to_be_visible()
-    expect(page.locator("[data-callout]")).to_have_count(0)
     setup.close()
 
 
@@ -1345,11 +1066,10 @@ def test_home_has_no_exchanges_list_while_tycho_isnt_running(
     setup.close()
 
 
-def test_setup_run_again_shows_another_game_before_switching(
+def test_setup_run_again_shows_the_players_own_voice(
     browser: Browser, path: Path, vault: dict[str, str]
 ) -> None:
-    """#435: run again from Home, picking another game in setup restarted Tycho at once
-    and closed the window mid-setup, with no word on what Tycho does there."""
+    """#435: run again from Home, a voice of the player's own account is named once."""
     settings.save(
         Settings(
             push_to_talk="mouse:0x06",
@@ -1364,12 +1084,6 @@ def test_setup_run_again_shows_another_game_before_switching(
     page = setup.page
     page.locator("#redo").click()
     setup.at("Game")
-    page.locator("[data-game='wow-forever']").click()
-    expect(page.get_by_role("heading", name="Set up World of Warcraft: Forever")).to_be_visible()
-    assert setup.saved().game == "star-citizen"
-    assert setup.restarts == []
-    page.get_by_role("button", name="Back").click()
-    setup.at("Game")  # back in setup, where it was
     # #435: a voice of the player's own account isn't "a voice of your own" twice over.
     setup.next()
     setup.next()
@@ -1418,21 +1132,6 @@ def test_settings_imports_a_hangar_after_showing_what_changes(
     expect(page.locator("#toastText")).to_have_text(FakeHangar.done)
     expect(page.locator("#hangarPlan")).to_be_empty()
     assert hangar.saved == 1
-    setup.close()
-
-
-def test_a_game_with_no_fleet_has_no_hangar_import(
-    browser: Browser, path: Path, vault: dict[str, str]
-) -> None:
-    settings.save(
-        Settings(game="wow-forever", crash_reports=False, look_at_screen=False, keep_history=False),
-        path,
-    )
-    setup = Setup(browser, path, first_run=False)
-    setup.page.get_by_role("button", name="Settings", exact=True).click()
-    setup.page.get_by_role("tab", name="Game and controls").click()
-    expect(setup.page.locator(".set", has_text=re.compile("^Push-to-talk"))).to_have_count(1)
-    expect(setup.page.locator("#hangarChoose")).to_have_count(0)
     setup.close()
 
 

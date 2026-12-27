@@ -17,6 +17,7 @@ from tycho.desktop.bridge.commands_page import CommandsPage
 from tycho.desktop.bridge.settings_page import PUSH_TO_TALK, SettingsPage, shown_packs
 from tycho.desktop.bridge.state import DEVICES_SECONDS, UNDO_DEPTH, plain_error, setting_choices
 from tycho.packs import STAR_CITIZEN, GamePack, PackError, built_in
+from tycho.retired import RETIRED, retired_game
 from tycho.settings import Settings, SettingsError
 from tycho.voice import voices
 
@@ -58,6 +59,9 @@ class SetupPage(SettingsPage, CommandsPage):
             "keep_history": current.keep_history,  # None: not asked yet (#484)
             "can_look": bool(pack.look),
             "todo": todo,
+            "retired": RETIRED.format(name=gone)  # ADR 20: said once, on setup
+            if (gone := retired_game(self._path))
+            else "",
             "channels": list(setting_choices(Settings.model_fields["game_channel"].annotation)),
             "push_to_talk": {
                 "set": ptt is not None,
@@ -194,6 +198,8 @@ class SetupPage(SettingsPage, CommandsPage):
         ]
         if missing:
             return {"ok": False, "problem": f"Tycho still needs {' and '.join(missing)}."}
+        if retired_game(self._path) is not None:
+            settings.update({"game": current.game}, self._path)  # the note was shown: once
         self._capture.set()
         self._finish()
         return {"ok": True, "first_run": self._first_run}

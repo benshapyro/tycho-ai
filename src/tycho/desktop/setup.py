@@ -18,6 +18,7 @@ from typing import Protocol
 import numpy as np
 
 from tycho.packs import GamePack, PackError, built_in
+from tycho.retired import retired_game
 from tycho.settings import Settings
 
 CAPTURE_SECONDS = 15.0
@@ -34,7 +35,7 @@ class Game:
     problem: str = ""
     needed: bool = True
     """Whether the chosen game needs its folder found. An advisor pack with no install
-    part (World of Warcraft: Forever, #300) reads nothing from the game, so setup skips it."""
+    part (#191) reads nothing from the game, so setup skips it."""
     name: str = "Star Citizen"
     """The chosen game's name, for setup's first step."""
 
@@ -211,8 +212,8 @@ def needs_setup(current: Settings, pc: SetupPC | None = None, pack: GamePack | N
     """Whether Tycho can't start without the player: no push-to-talk, or no game folder
     for a game that has one. A pack with no install part (an advisor, #191) needs no
     folder, so Star Citizen missing never sends its player to setup (#344)."""
-    if current.push_to_talk is None:
-        return True
+    if current.push_to_talk is None or retired_game() is not None:
+        return True  # a game Tycho no longer has (ADR 20): setup says so, then Star Citizen
     return not game(current, pc or WindowsPC(), pack).found
 
 

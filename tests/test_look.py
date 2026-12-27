@@ -31,11 +31,10 @@ from tycho.brain.rounds import Turn, traced
 from tycho.brain.traces import TraceFile
 from tycho.desktop import setup
 from tycho.desktop.bridge import Bridge
-from tycho.desktop.bridge.settings_page import GROUPS
 from tycho.eyes import LONGEST, MOST_PIXELS, CaptureError, Picture, shrink
 from tycho.feedback import SoundFeedback, camera_sound
 from tycho.keybinds import Keybinds
-from tycho.packs import PackError, built_in, load_pack
+from tycho.packs import PackError, load_pack
 from tycho.runtime.conversation import would_speak
 from tycho.runtime.look import NOT_SEEN, OFF, Eyes, asks_to_look, only_a_look, says_yes
 from tycho.runtime.messages import Result
@@ -80,12 +79,10 @@ def test_looking_is_off_until_the_player_answers_and_only_turns_off_by_voice() -
     assert "stop looking at my screen" in DESCRIPTION
 
 
-def test_star_citizen_can_look_and_world_of_warcraft_can_not() -> None:
+def test_star_citizen_can_look() -> None:
     assert SC.window == "StarCitizen.exe"
     assert "take a look" in SC.look
-    assert built_in("wow-forever").look == ()
     assert setup.can_look("star-citizen")
-    assert not setup.can_look("wow-forever")
 
 
 def test_a_pack_with_look_phrases_needs_a_window(tmp_path: Path) -> None:
@@ -518,7 +515,7 @@ def test_players_set_up_before_looking_are_asked_once_in_a_game_that_can_look() 
     asked = Settings(crash_reports=False, keep_history=False)
     assert setup.unasked(asked) == ("look_at_screen",)
     assert setup.unasked(asked.model_copy(update={"look_at_screen": False})) == ()
-    assert setup.unasked(asked.model_copy(update={"game": "wow-forever"})) == ()
+    assert setup.unasked(asked.model_copy(update={"game": "no-such-game"})) == ()
     assert setup.unasked(Settings()) == ("crash_reports", "look_at_screen", "keep_history")
 
 
@@ -532,21 +529,6 @@ def test_the_privacy_step_lists_the_picture_only_where_tycho_can_look(tmp_path: 
     rows = [r for r in leaves if "picture" in r["what"]]
     assert len(rows) == 1
     assert "On now" in rows[0]["when"]
-    settings.save(Settings(game="wow-forever"), path)
-    state = Bridge(settings_path=path, pc=FakeSetupPC()).setup_state()
-    assert state["can_look"] is False
-    leaves = state["leaves"]
-    assert not [r for r in leaves if "picture" in r["what"]]
-
-
-def test_looking_is_a_privacy_setting_shown_only_for_a_game_that_can_look(tmp_path: Path) -> None:
-    assert "look_at_screen" in GROUPS["Privacy"]
-    path = tmp_path / "settings.toml"
-    for game, shown in (("star-citizen", True), ("wow-forever", False)):
-        settings.save(Settings(game=game), path)  # type: ignore[arg-type]
-        groups: Any = Bridge(settings_path=path).settings()["groups"]
-        names = [r["name"] for g in groups for r in g["rows"]]
-        assert ("look_at_screen" in names) is shown
 
 
 def test_the_app_turns_looking_on_in_the_running_tycho_at_once(tmp_path: Path) -> None:

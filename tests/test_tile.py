@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from tests.fakes.fake_pack import advisor_pack
 from tycho.packs import STAR_CITIZEN, built_in, installed
 from tycho.tile import BRAIN_KINDS, Board, Card, Row, from_tool, lifetime
 from tycho.tile.board import STRIP_SECONDS
@@ -419,7 +420,7 @@ def test_steps_lose_the_numbers_claude_gives_them_since_the_tile_numbers_them() 
 
 @pytest.mark.parametrize("game", installed())
 def test_settings_can_hide_every_card_the_brain_can_show(game: str) -> None:
-    """#528: in WoW: Forever the brain could show ship, fleet and loadout cards, and
+    """#528: in an advisor game the brain could show ship, fleet and loadout cards, and
     Settings had no switch for them."""
     from tycho.desktop.bridge.settings_page import card_kinds
 
@@ -430,7 +431,7 @@ def test_settings_can_hide_every_card_the_brain_can_show(game: str) -> None:
 
 
 def test_a_game_without_ships_isnt_told_about_ship_cards() -> None:
-    tool = show_card(built_in("wow-forever").tile.cards)
+    tool = show_card(advisor_pack().tile.cards)
     schema: dict[str, Any] = dict(tool["input_schema"])  # type: ignore[arg-type]
     assert not {"ship", "fleet", "loadout"} & set(schema["properties"]["kind"]["enum"])
     described = str(tool["description"])

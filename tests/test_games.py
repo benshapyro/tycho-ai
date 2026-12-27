@@ -15,7 +15,7 @@ SC = built_in(STAR_CITIZEN)
 
 
 def test_every_look_up_a_built_in_pack_names_has_a_builder() -> None:
-    for pack_id in (STAR_CITIZEN, "wow-forever"):
+    for pack_id in (STAR_CITIZEN,):
         assert set(built_in(pack_id).parts.lookups) <= set(BUILT_IN.lookups)
     assert SC.parts.game_state in BUILT_IN.game_state
 

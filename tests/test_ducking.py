@@ -266,23 +266,6 @@ def test_a_noted_level_that_makes_no_sense_is_dropped(tmp_path: Path) -> None:
     assert not (tmp_path / "ducked.json").exists()
 
 
-def test_turning_the_game_down_shows_only_for_a_game_with_a_program(tmp_path: Path) -> None:
-    """In the window's Voice settings for Star Citizen; WoW: Forever has no program to
-    turn down, so not there."""
-    from tycho import settings
-    from tycho.desktop.bridge import Bridge
-    from tycho.desktop.bridge.settings_page import GROUPS
-    from tycho.settings import Settings
-
-    assert {"duck_game", "duck_level"} <= set(GROUPS["Voice"])
-    path = tmp_path / "settings.toml"
-    for game, shown in (("star-citizen", True), ("wow-forever", False)):
-        settings.save(Settings(game=game), path)  # type: ignore[arg-type]
-        groups: Any = Bridge(settings_path=path).settings()["groups"]
-        names = {r["name"] for g in groups for r in g["rows"]}
-        assert ({"duck_game", "duck_level"} <= names) is shown
-
-
 def test_on_by_default_at_30_percent_and_changeable_by_voice() -> None:
     from tycho import settings
     from tycho.settings import Settings

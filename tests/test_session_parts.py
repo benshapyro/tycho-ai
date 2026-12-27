@@ -113,7 +113,7 @@ def test_own_keys_name_the_mode_switch_first() -> None:
 
 
 def test_own_keys_are_empty_when_tycho_reads_no_keybinds_for_the_game() -> None:
-    # An advisor pack such as WoW: Forever: Tycho can't see its keys, so says nothing.
+    # An advisor pack: Tycho can't see its keys, so says nothing.
     command = Command("night_vision", ("night vision",), ("v_toggle_night_vision",))
     assert own_keys((command,), Keybinds([])) == ""
 

@@ -8,13 +8,13 @@ from collections.abc import Sequence
 import pytest
 
 from tests.fakes.fake_brain import FakeBrain
+from tests.fakes.fake_pack import advisor_pack
 from tests.fakes.fake_runtime import FakeCamera, FakeFeedback
 from tests.fakes.fake_speaker import FakeSpeaker
 from tests.test_runtime import SC, Rig, rig, run
 from tycho.brain import Reply, RunActions
 from tycho.eyes import CaptureError, Picture
 from tycho.eyes.words import Reading, Word
-from tycho.packs import built_in
 from tycho.runtime.look import (
     NOT_READ,
     NOT_SEEN,
@@ -254,7 +254,7 @@ def test_star_citizen_reads_scans_only_with_a_reader() -> None:
 
 
 def test_a_pack_without_a_scan_table_reads_no_scans() -> None:
-    pack = built_in("wow-forever")
+    pack = advisor_pack()
     assert pack.signatures is None
     eyes = eyes_for(pack, FakeCamera(PICTURE), Reader(SCAN))  # pyright: ignore[reportArgumentType]
     assert eyes is None or eyes.reader is None
