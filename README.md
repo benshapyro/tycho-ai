@@ -1,10 +1,10 @@
 # Tycho
 
-**An unofficial voice co-pilot for Star Citizen®, and an advisor for World of Warcraft: Forever.**
+**An unofficial voice co-pilot for Star Citizen®.**
 
 > Named after Tycho Brahe, who charted the stars with unmatched precision before the telescope existed.
 
-Tycho is a free fan project. It is not made, reviewed or approved by Cloud Imperium Games or Blizzard.
+Tycho is a free fan project. It is not made, reviewed or approved by Cloud Imperium Games.
 
 Hold a button and say what you want, the way you'd say it to a crewmate. Tycho presses the right keys through your own keybinds, tells you what it did, answers questions from live game data, and asks before doing anything you can't undo.
 
@@ -16,9 +16,9 @@ Hold a button and say what you want, the way you'd say it to a crewmate. Tycho p
 
 | | |
 |---|---|
-| **What you need** | A Windows PC and a microphone. Star Citizen or World of Warcraft: Forever. |
+| **What you need** | A Windows PC, a microphone and Star Citizen. |
 | **What it costs** | Tycho is free and open source. The built-in commands need no account. Understanding anything said differently, and answering questions, uses your own Claude key: usually a few cents an evening. A spoken voice uses your own ElevenLabs key. Details in [Keys and costs](#keys-and-costs). |
-| **Is it allowed?** | In Star Citizen, Tycho only presses keys through your own keybinds, and only when you ask. It never reads the game's memory or changes the game. Voice tools that work this way have been used for years, and we have found no report of a ban for one. But CIG has not reviewed or approved Tycho, and its terms forbid "macro" software in general, so nobody can promise there is no risk ([how Tycho stays within the rules](docs/adr/0003-staying-within-cig-rules.md)). In World of Warcraft: Forever, Tycho presses no keys at all: it only answers and advises, as Blizzard's rules require. |
+| **Is it allowed?** | In Star Citizen, Tycho only presses keys through your own keybinds, and only when you ask. It never reads the game's memory or changes the game. Voice tools that work this way have been used for years, and we have found no report of a ban for one. But CIG has not reviewed or approved Tycho, and its terms forbid "macro" software in general, so nobody can promise there is no risk ([how Tycho stays within the rules](docs/adr/0003-staying-within-cig-rules.md)). |
 | **How finished is it?** | 1.0: ready for everyday play in Star Citizen. It's made by one person and has been played mostly by its maintainer so far, so you may still hit rough edges. [Tell us](#found-a-problem) when you do. |
 | **Your privacy** | Your voice never leaves your PC. Only text goes out, to the services you gave a key for. Nothing about how you use Tycho is tracked. [The full list](#what-leaves-your-pc). |
 
@@ -60,7 +60,7 @@ flowchart LR
 
 After that, open Tycho from the Start menu. Its star sits by the clock while it runs; click it for Tycho's window. Uninstalling keeps your settings, keys and the speech model.
 
-For the Tile to show over the game, the game must run in a borderless window: Borderless Window mode in Star Citizen's graphics settings, or Windowed (Fullscreen) in World of Warcraft: Forever.
+For the Tile to show over the game, the game must run in a borderless window: Borderless Window mode in Star Citizen's graphics settings.
 
 Developers can also [install from source](docs/current/players-guide.md#install-from-source), or have [an AI agent set it up](#set-up-with-an-ai-agent).
 
@@ -117,7 +117,7 @@ Without an ElevenLabs key, Tycho's replies are shown in its window and it plays 
 - **Spoken replies** in a voice you choose, with the game turned down while Tycho speaks, and sounds that tell you whether the keys went in.
 - **Asks before anything you can't undo,** and when a request is vague ("faster") it asks instead of guessing. What you say to your squad on the same button ("break right") presses nothing.
 - **The Tile:** a small see-through panel over the game for what's better read than heard: prices, routes, specs, recipes, steps.
-- **Advisor mode:** turn key actions off and Tycho only answers and advises. **World of Warcraft: Forever** always works this way: ask about classes, dungeons, professions and more.
+- **Advisor mode:** turn key actions off and Tycho only answers and advises.
 - **Looks at the game window when you ask,** if you turned it on: "take a look". Only the game's own window, with a camera click each time, and the picture is never saved.
 - **Reads the game's log** on your PC, so it knows your ship, the zone you're in and whether you've plotted a quantum route. Speaking up comes from it, and the safeguards use a plotted route to know you're in the pilot seat.
 - **Speaks up when you want it to,** about a few things the game's log records, such as a quantum jump ending or entering an armistice zone. Off until you pick which.
@@ -167,7 +167,6 @@ Your agent does this by running commands on your PC: the same installer and chec
 
 These are plans, not promises. Each links its issue.
 
-- **Switch to the right game on its own,** from the game that's running ([#481](https://github.com/benshapyro/tycho-ai/issues/481)).
 - **Fixes itself after a patch** ([#51](https://github.com/benshapyro/tycho-ai/issues/51)): notices when a patch moved your keybinds and offers the repair, always with your OK.
 - **An optional wake word** ([#3](https://github.com/benshapyro/tycho-ai/issues/3)).
 

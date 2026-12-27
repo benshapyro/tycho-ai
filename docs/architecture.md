@@ -2,7 +2,7 @@
 
 Status: living document. Decisions are recorded in [adr/](adr) (index in [adr/README.md](adr/README.md)), and this page summarises them. Anything still unproven is marked **(to measure)**.
 
-**Where it stands (main after 0.11, 27 November 2026).** Built: push-to-talk, local speech recognition, the fast path, the brain (Claude, direct or through OpenRouter), the safety gate with spoken confirmation, the action log, the ElevenLabs voice, look-ups (game files, UEX, the Star Citizen Wiki, web search), the player's fleet (with a hangar import from ccugame.app), memory notes and the blueprints the player owns ([ADR 8](adr/0008-packs-and-connections.md)'s amendments), a history of past conversations when the player says yes ([ADR 14](adr/0014-the-brain-voice-and-sequences.md)), settings by voice, turning the game down while Tycho speaks, the Tile ([ADR 16](adr/0016-the-tile.md)), the app window and tray ([ADR 17](adr/0017-the-app.md)), game packs with World of Warcraft: Forever as an advisor-only pack ([ADR 18](adr/0018-game-packs.md)), and opt-in crash reports ([ADR 4](adr/0004-built-for-every-player.md)). A `Game.log` reader is built (a plotted quantum route, leaving the pilot seat, the HUD's notifications, joining a server), for the safety gate's guards; what else it knows goes to the brain and to speaking up (0.10). Looking at the game window when the player asks is built (0.10, section 4.4), and so is plotting a quantum route by voice on the game's star map (0.11, #588, [ADR 3](adr/0003-staying-within-cig-rules.md)'s amendments). Not built yet: the full state tracker (stage 2 below), looking without being asked, a wake word, and a local voice. Section 4.3 describes that planned design.
+**Where it stands (main after 0.11, 27 November 2026).** Built: push-to-talk, local speech recognition, the fast path, the brain (Claude, direct or through OpenRouter), the safety gate with spoken confirmation, the action log, the ElevenLabs voice, look-ups (game files, UEX, the Star Citizen Wiki, web search), the player's fleet (with a hangar import from ccugame.app), memory notes and the blueprints the player owns ([ADR 8](adr/0008-packs-and-connections.md)'s amendments), a history of past conversations when the player says yes ([ADR 14](adr/0014-the-brain-voice-and-sequences.md)), settings by voice, turning the game down while Tycho speaks, the Tile ([ADR 16](adr/0016-the-tile.md)), the app window and tray ([ADR 17](adr/0017-the-app.md)), game packs ([ADR 18](adr/0018-game-packs.md); Star Citizen only since [ADR 20](adr/0020-star-citizen-only.md)), and opt-in crash reports ([ADR 4](adr/0004-built-for-every-player.md)). A `Game.log` reader is built (a plotted quantum route, leaving the pilot seat, the HUD's notifications, joining a server), for the safety gate's guards; what else it knows goes to the brain and to speaking up (0.10). Looking at the game window when the player asks is built (0.10, section 4.4), and so is plotting a quantum route by voice on the game's star map (0.11, #588, [ADR 3](adr/0003-staying-within-cig-rules.md)'s amendments). Not built yet: the full state tracker (stage 2 below), looking without being asked, a wake word, and a local voice. Section 4.3 describes that planned design.
 
 ## 1. What Tycho is
 
@@ -30,7 +30,7 @@ Existing tools in this space, for Star Citizen and other games, share the same f
 **Non-goals (for now)**
 - Playing the game for you: flying, fighting, mining loops.
 - Group or org features.
-- Key presses in games whose rules forbid them. Other games come as game packs ([ADR 18](adr/0018-game-packs.md)); World of Warcraft: Forever is the first, as an advisor that presses nothing.
+- Other games. Tycho is for Star Citizen only ([ADR 20](adr/0020-star-citizen-only.md)). It still keeps the game's words and lists in a game pack ([ADR 18](adr/0018-game-packs.md)), which keeps them apart from the rest of the code.
 - Mobile or web versions.
 
 **Anti-goals: Tycho fails if it does any of these, even if everything else works**
@@ -137,7 +137,7 @@ As built ([ADR 14](adr/0014-the-brain-voice-and-sequences.md)): the brain calls 
 
 ### 4.7 Safety and confirmations
 
-Every action passes through one safety gate, which can refuse it. The gate is independent of the models: no router or brain output can skip a confirmation. In advisor mode (a game pack whose game forbids pressing keys, or the player's `key_actions` off: #191, ADR 18) its first check refuses every press, and the brain is offered no tool to press with. The latency spike showed why: some hosted models engaged quantum travel or fired missiles without being asked.
+Every action passes through one safety gate, which can refuse it. The gate is independent of the models: no router or brain output can skip a confirmation. In advisor mode (the player's `key_actions` off: #191, ADR 18) its first check refuses every press, and the brain is offered no tool to press with. The latency spike showed why: some hosted models engaged quantum travel or fired missiles without being asked.
 
 - Actions are graded:
   - **Free:** gear, lights, doors.
