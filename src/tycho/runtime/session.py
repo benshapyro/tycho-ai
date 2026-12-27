@@ -48,15 +48,8 @@ from tycho.runtime.asking import (
 from tycho.runtime.conversation import Conversation, would_speak
 from tycho.runtime.listening import TAIL_SECONDS, poll, tail
 from tycho.runtime.look import ANSWER_ONLY, LOOK, Eyes, Unseen, look, wants_a_look
-from tycho.runtime.messages import Progress, Result, Status, Trace
-from tycho.runtime.planning import (
-    Questions,
-    Refusal,
-    announced,
-    needs_facts,
-    plan_request,
-    toggle_receipt,
-)
+from tycho.runtime.messages import Progress, Result, Status, Trace, outward
+from tycho.runtime.planning import Questions, Refusal, announced, needs_facts, plan_request
 from tycho.runtime.plotting import Plotter
 from tycho.runtime.ports import (
     ActionLog,
@@ -64,6 +57,7 @@ from tycho.runtime.ports import (
     Display,
     Feedback,
     GameState,
+    Readout,
     RecognitionUnavailable,
     Speaker,
     Teacher,
@@ -74,6 +68,7 @@ from tycho.runtime.reporter import Reporter
 from tycho.runtime.routing import NotUnderstood, Picked, Reserved, route
 from tycho.runtime.speaking import Speaking, Telling, log_failure, refused_keys_off
 from tycho.runtime.tiling import tile_request, to_tile
+from tycho.runtime.watching import Watching
 from tycho.tile.cards import notice
 
 log = logging.getLogger(__name__)
@@ -119,6 +114,7 @@ class Session:
         looking: bool = False,
         plotter: Plotter | None = None,
         teacher: Teacher | None = None,
+        readout: Readout | None = None,
     ) -> None:
         """``safety_lists``: ADR 18's. ``eyes``, ``looking``: #31. Routes: #588. Teaching: #51."""
         self._eyes, self._looking, self._plotter, self._teacher = eyes, looking, plotter, teacher
@@ -143,6 +139,7 @@ class Session:
         self._address = address  # what to call the player, ending a confirm question (#15)
         self._display, self._poll_interval, self._clock = display, poll_interval, clock
         self._sleep = sleep  # the wait between a sequence's steps (#61)
+        self._watching = Watching(readout, clock, sleep)  # the game's own feed (#689)
         self._ids, self._listening, self._pressed_at = itertools.count(1), False, 0.0
         self._current: asyncio.Task[Result] | None = None
         self._cancel = threading.Event()
@@ -420,6 +417,8 @@ class Session:
             return progress.result(request, status, trace, heard, text, detail)
 
         # Plan the whole chain before pressing (planning.py); a confirmation plans afresh.
+        if self._watching.before(commands, progress, trying):
+            return end("done")  # the feed shows it done already: nothing to press (#689)
         keybinds = self._keybinds()
         progress.announced = announced(commands)
         facts: frozenset[str] = frozenset()
@@ -450,15 +449,13 @@ class Session:
             trying=trying,
             still_trying=lambda: self._trying,
         )
-        if status == "done" and planned.toggled and not trying and not progress.announced:
-            line = toggle_receipt(planned.toggled, progress.say, others=planned.others)
-            progress.say, progress.toggled = line, True
+        await self._watching.after(commands, planned, status, progress, trying)
         return end(status, detail)
 
     def _report(self, result: Result) -> None:
         speak = self._speaker is not None and would_speak(result)
         self._reporter.report(result, voice=self._speaker is not None, speak=speak)
-        self._conversation.heard(result)
+        self._conversation.heard(outward(result))  # what reaches the brain (#689)
         if self._display is not None:
             listening, wait = self._listening, self._confirm_seconds
             to_tile(self._display, result, listening=listening, confirm_seconds=wait)
@@ -471,7 +468,7 @@ class Session:
             self._display.show(notice(result.detail))
         self._voice.tell(result, self._feedback, speak=speak, keys_off=keys_off)
         if self._on_result is not None:
-            self._on_result(result)
+            self._on_result(outward(result))
 
     async def _plot(self, place: str, job: Job, sure: bool = False) -> Result:
         """A route (#588). A guessed place is a confirm question first, like any (#650)."""
