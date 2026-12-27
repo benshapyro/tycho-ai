@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from tycho.tile import Card
@@ -84,6 +84,14 @@ class Result:
     it ("Landing System (N)"). Nothing was sent: ``pressed`` stays empty."""
     tried: bool = False
     """Said during setup's Try it (ADR 17), whatever it was: not part of play (#587)."""
+    watched: bool = False
+    """The game's own feed was on (#689): its readings may have skipped a press or
+    checked one. A setting, not a reading, so it may go anywhere."""
+    seen: tuple[str, ...] = ()
+    """What the feed showed afterwards, for the Tile ("Doors open"): stays on the PC."""
+    seen_ok: bool | None = None
+    """Whether the feed showed every change asked for (None: it didn't say). Stays on
+    the PC: it only picks the done or not-done sound."""
     timings: dict[str, float] = field(default_factory=dict[str, float])
     total_ms: float = 0.0
     keydown_ms: float | None = None
@@ -111,6 +119,9 @@ class Progress:
     would_press: list[str] = field(default_factory=list[str])
     toggled: bool = False
     looked_up: tuple[str, ...] = ()
+    watched: bool = False
+    seen: tuple[str, ...] = ()
+    seen_ok: bool | None = None
 
     def answered(self, say: str, card: Card | None, looked_up: tuple[str, ...]) -> None:
         """The brain replied: what it said, its card, and what it looked up (#564)."""
@@ -146,4 +157,17 @@ class Progress:
             keydown_ms=self.keydown_ms,
             would_press=tuple(self.would_press),
             toggled=self.toggled,
+            watched=self.watched,
+            seen=self.seen,
+            seen_ok=self.seen_ok,
         )
+
+
+def outward(result: Result) -> Result:
+    """``result`` as the parts that pass things on see it (#689): the talk so far, which
+    goes to the brain, and history, which the brain can search. With the feed on, nothing
+    in it may change with what a reading said, so it keeps neither the readings nor which
+    keys went down (a skipped press would show). Its status is "done" either way."""
+    if not result.watched:
+        return result
+    return replace(result, pressed=(), seen=(), seen_ok=None)
