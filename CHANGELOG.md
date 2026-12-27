@@ -26,6 +26,7 @@ Each version's full notes, with examples, are on its [GitHub release](https://gi
 - World of Warcraft: Forever is gone: Tycho is for Star Citizen only from now on, so it can use the game's official tools ([ADR 20](docs/adr/0020-star-citizen-only.md)). If you played World of Warcraft: Forever with Tycho, it opens on setup the first time you start it, with a note saying so, and you pick Star Citizen or close it. Your notes, history and keys stay where they are. To keep using it in World of Warcraft: Forever, install Tycho 1.0.0 again from its GitHub release.
 
 ### Fixed
+- Star Citizen Alpha 5.0: a quantum route to a planet no longer reads out a long number, such as "route to 990520733884" for Nyx I. Tycho now knows that number is the planet it loaded, and says nothing about a route it can't name. In Nyx's ungoverned space, Tycho also learns which system you're in from the route you plot, so look-ups like "where can I mine gold" answer for Nyx.
 - Words about missiles ("launch missiles", "missiles away") can never engage the quantum drive. When Claude picks the quantum drive for words that don't name it, Tycho asks what you meant instead of asking you to confirm the jump. "Engage quantum", "jump" and "punch it" work as before. ([#756](https://github.com/benshapyro/tycho-ai/issues/756))
 
 ## [1.0.0] - 2026-12-09

@@ -41,6 +41,8 @@ command that needed the log) is skipped to its last part, forgetting what was kn
 a fact from the skipped part might no longer hold, and not knowing only makes commands
 that need it refuse. Bounded so a quantum command never waits seconds (audit, 2026-11-03)."""
 _CHUNK = 1 << 20
+PLANETS = 64
+"""The most planets' entity numbers kept: a system has a handful."""
 
 
 class GameLog:
@@ -61,6 +63,8 @@ class GameLog:
         self._recent: deque[Logged] = deque(maxlen=RECENT)
         self._last: dict[str, Logged] = {}
         self._number = 0
+        self._planets: dict[str, str] = {}
+        """Each loaded planet's id by its entity number, for 5.0's numbered routes."""
         self.readable = False
         """Whether the last read found the log."""
 
@@ -136,6 +140,7 @@ class GameLog:
         self._now.clear()
         self._recent.clear()
         self._last.clear()
+        self._planets.clear()
 
     def _apply(self, raw: bytes) -> None:
         # Matched as bytes first: decoding every line of a long session was most of the time.
@@ -144,10 +149,22 @@ class GameLog:
             return
         if line.key and self._names is not None:
             line = loglines.named_blueprint(line, self._names(line.key))
+        if line.entity:
+            if len(self._planets) < PLANETS or line.entity in self._planets:
+                self._planets[line.entity] = line.name
+            return
+        if line.kind == loglines.ROUTE and (planet := self._planets.get(line.name)):
+            line = loglines.routed(planet)  # 5.0: "route to 990520733884" is to nyx1
         self._number += 1
         logged = Logged(line.kind, line.said, loglines.when(raw), self._number, line.name)
         self._last[line.kind] = logged
         if line.quiet:
+            return
+        if line.kind == loglines.SYSTEM:  # what's true now, not news
+            self._now.pop(line.kind, None)
+            self._now[line.kind] = Logged(
+                line.kind, line.said, logged.at, self._number, line.system
+            )
             return
         if line.set_route is True:
             self._facts.add(QUANTUM_ROUTE)

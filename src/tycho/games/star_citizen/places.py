@@ -143,6 +143,9 @@ BODIES = {
     "pyro4": "Pyro IV",
     "pyro5": "Pyro V",
     "pyro6": "Terminus",
+    "nyx1": "Nyx I",
+    "nyx2": "Nyx II",
+    "nyx3": "Nyx III",
 }
 """The planets Game.log names by number ("Successfully calculated route to pyro3"):
 only a whole id, so "rs_ext_pyro6_leo" (a point near Terminus) isn't Terminus."""
