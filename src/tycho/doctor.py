@@ -187,7 +187,9 @@ def checks(current: Settings, quick: bool, ask: bool = True) -> Iterator[Finding
     store: GameKeys | None = None
     # A pack with no keybinds part (an advisor, #191) has no game folder or keys to check.
     if pack.parts.keybinds is not None:
-        store = yield from game_findings(current, matcher, ask=ask and sys.stdin.isatty())
+        store = yield from game_findings(
+            current, matcher, ask=ask and sys.stdin.isatty(), quick=quick
+        )
 
     bindings = every_binding(current.push_to_talk, current.push_to_talk_2)
     if bindings and store is not None:

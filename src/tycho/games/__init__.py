@@ -147,14 +147,15 @@ def import_hangar(pack: GamePack, file: Path) -> HangarImport:
 
 
 def game_findings(
-    current: Settings, matcher: CommandMatcher, *, ask: bool
+    current: Settings, matcher: CommandMatcher, *, ask: bool, quick: bool = False
 ) -> Generator[Finding, None, GameKeys | None]:
     """``tycho check``'s lines on Star Citizen: its folder (asked for, with ``ask``),
-    keybinds and Game.log. Returns the keybinds, if they could be read."""
+    keybinds, Game.log, and the feed unless ``quick`` (no second connection beside the
+    running Tycho's, #805). Returns the keybinds, if they could be read."""
     from tycho.games.star_citizen import checks
 
     store = yield from checks.game_findings(current, matcher, ask=ask)
-    if current.game_feed:
+    if current.game_feed and not quick:
         yield feed_finding()
     return store
 
@@ -300,14 +301,19 @@ def owned_blueprints(pack: GamePack) -> OwnedBlueprints | None:
     return OwnedBlueprints(paths.blueprints_file(pack.id), lambda: None)
 
 
-FEED_PASSPHRASE = "star-citizen-feed"  # noqa: S105 (its name, not the passphrase)
-"""The passphrase's name in Windows Credential Manager (``tycho key set``)."""
+FEED_PASSPHRASE = "star-citizen-feed"  # noqa: S105 (its name in Credential Manager)
+
+
+def feed_answer(passphrase: str) -> str:
+    """What the game's feed answers ``passphrase``: "reading", "wrong passphrase"..."""
+    from tycho.games.star_citizen.telemetry import probe
+
+    return probe(passphrase)
 
 
 def game_feed(pack: GamePack, current: Settings) -> TelemetryFeed | None:
-    """Star Citizen's own telemetry feed, not reading yet, if the player turned
-    ``game_feed`` on (#689, ADR 3's 27 December amendment); None otherwise. The caller
-    starts it once the session is built, and closes it."""
+    """Star Citizen's own feed, not reading yet, if the player turned ``game_feed`` on
+    (#689, ADR 3); None otherwise. The caller starts it once the session is built."""
     if not current.game_feed or pack.parts.game_state != "star-citizen":
         return None
     from tycho import credentials

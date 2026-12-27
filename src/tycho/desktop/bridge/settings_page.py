@@ -66,6 +66,7 @@ KEYS: dict[str, str] = {
     "anthropic": "Anthropic",
     "openrouter": "OpenRouter",
     "elevenlabs": "ElevenLabs",
+    "star-citizen-feed": "Game feed",  # a passphrase set in the game's options (#689)
 }
 RESTARTS = frozenset({"game"})
 """Settings a change in the app applies by restarting the voice loop (#295): the game's
@@ -160,7 +161,8 @@ class SettingsPage(State):
             out[name] = {
                 "label": label,
                 "stored": bool(stored),
-                "ends": stored[-4:] if stored else "",
+                # a passphrase is short and the player's own words: none of it is shown
+                "ends": stored[-4:] if stored and name not in credentials.PASSPHRASES else "",
             }
         return out
 
@@ -281,9 +283,10 @@ class SettingsPage(State):
                 "ok": False,
                 "problem": f"Windows Credential Manager refused it ({type(e).__name__})",
             }
-        log.info("%s key stored from the app", KEYS[name])
+        log.info("%s %s stored from the app", KEYS[name], _what(name))
         # The brain and the voice are made when Tycho starts: reloading them is next (#12).
-        return {"ok": True, "ends": key[-4:], "applies": "restart"}
+        ends = "" if name in credentials.PASSPHRASES else key[-4:]
+        return {"ok": True, "ends": ends, "applies": "restart"}
 
     def remove_key(self, name: object) -> dict[str, object]:
         if not isinstance(name, str) or name not in KEYS:
@@ -293,6 +296,10 @@ class SettingsPage(State):
         except credentials.CredentialStoreError as e:
             return {"ok": False, "problem": str(e)}
         return {"ok": True, "removed": removed, "applies": "restart"}
+
+
+def _what(name: str) -> str:
+    return "passphrase" if name in credentials.PASSPHRASES else "key"
 
 
 def _shown(name: str, value: object) -> object:
@@ -396,6 +403,12 @@ def _kind(name: str, annotation: object, prop: Mapping[str, Any]) -> str:
 
 
 def _shape(name: str, key: str) -> str:
+    if name in credentials.PASSPHRASES:  # the player's own words: any length, spaces too
+        if not key:
+            return "Paste the passphrase you set in the game's options."
+        if not credentials.usable(key):
+            return "That passphrase has a character Tycho can't send, maybe an invisible one."
+        return ""
     if name == "anthropic" and not key.startswith("sk-ant-"):
         return "That doesn't look like an Anthropic key: it starts with sk-ant-."
     if name == "openrouter" and not key.startswith("sk-or-"):
