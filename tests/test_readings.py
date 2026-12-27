@@ -89,6 +89,18 @@ def test_without_a_feed_the_toggle_line_stays() -> None:
     assert r.results[0].say == "Toggled Open/Close Doors. I can't see which way it went."
 
 
+def test_a_feed_that_isnt_reading_is_no_feed() -> None:
+    """A wrong passphrase, the feed off in the game, or on foot: no not-done sound after a
+    press that worked, just Tycho as it is without a feed (#803)."""
+    without = _play(None, "open the doors")
+    for readout in (FakeReadout({}), FakeReadout({"doors": "closed"}, age=5.0)):
+        r = _play(readout, "open the doors")
+        assert r.keys.events
+        assert r.feedback.played == without.feedback.played  # never not-done
+        assert r.results[0].say == "Toggled Open/Close Doors. I can't see which way it went."
+        assert _cards(r) == []
+
+
 def _shared(r: Rig) -> list[Result]:
     return [replace(x, timings={}, total_ms=0.0, keydown_ms=None) for x in r.results]
 

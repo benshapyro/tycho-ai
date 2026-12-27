@@ -395,6 +395,8 @@ def _start(
             teacher=school.teacher if school is not None else None,
             readout=feed,
         )
+        if feed is not None:
+            feed.start()  # only now: nothing to close if the session couldn't be built (#803)
         live["confirm_seconds"] = lambda v: session.set_confirm_seconds(_float(v))
         live["look_at_screen"] = lambda v: session.set_looking(v is True)
         callouts = watch_for_callouts(current, pack, game_state, session)

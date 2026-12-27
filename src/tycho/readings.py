@@ -7,7 +7,8 @@ leaves the PC (whether a press is needed, the done or not-done sound, a Tile car
 nothing Tycho sends anywhere (the brain's request, the voice's text, the talk so far,
 history) may change with what a reading said. ``tests/test_readings.py`` holds that.
 
-Exploration (#689): nothing reads a real feed yet. The tests use a made-up one.
+Star Citizen's telemetry feed is read by ``tycho.games.star_citizen.telemetry``, only with
+``game_feed`` on (ADR 3's 27 December amendment). The tests use a made-up feed.
 """
 
 from collections.abc import Mapping
