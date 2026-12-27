@@ -14,6 +14,7 @@ from tycho.brain_choice import load_brain
 from tycho.desktop import shell
 from tycho.doctor import start_update_check
 from tycho.findings import TYCHO
+from tycho.games import game_feed
 from tycho.history import follow, kept
 from tycho.packs import GameDataError, built_in
 from tycho.ptt.binding import every_binding
@@ -356,6 +357,7 @@ def _start(
     with Microphone(device=microphone_device(current.microphone)) as mic:
         log.info("Microphone: %s", mic.name)
         game_state = game_state_for(pack, store)
+        feed = game_feed(pack, current)  # the game's own feed, if turned on (#689)
         session = build_session(
             current,
             bindings,
@@ -391,6 +393,7 @@ def _start(
             on_result=ended,
             matcher=matcher,
             teacher=school.teacher if school is not None else None,
+            readout=feed,
         )
         live["confirm_seconds"] = lambda v: session.set_confirm_seconds(_float(v))
         live["look_at_screen"] = lambda v: session.set_looking(v is True)
@@ -424,6 +427,8 @@ def _start(
             else:
                 asyncio.run(serve(session, store, callouts=callouts))
         finally:
+            if feed is not None:
+                feed.close()
             action_log.close()
             history.close()
             if display is not None:

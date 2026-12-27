@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from tycho.runtime.look import Eyes
     from tycho.runtime.mapports import Clicker, ScreenReader
     from tycho.runtime.plotting import FailedRoute, Plotter
-    from tycho.runtime.ports import Teacher
+    from tycho.runtime.ports import Readout, Teacher
     from tycho.stt.parakeet import ParakeetTranscriber
 
 log = logging.getLogger("tycho")
@@ -184,6 +184,7 @@ def build_session(
     pack: GamePack,
     matcher: CommandMatcher | None = None,
     teacher: Teacher | None = None,
+    readout: Readout | None = None,
 ) -> Session:
     """The talking loop, wired the way ``tycho run`` wires it, for ``pack``'s game: its
     commands, words and safety lists, which say whether key actions are off (#191).
@@ -196,7 +197,8 @@ def build_session(
     ``record``: told when a route fails on the map (``TYCHO_ROUTE_RECORD``).
     ``push_to_talk``: the buttons' listener, if the caller keeps it to change them while
     Tycho runs (#646); otherwise one for ``bindings``. ``matcher``: the commands, if the
-    caller loaded them to share (``learning_for``); ``teacher``: teaching by voice (#51)."""
+    caller loaded them to share (``learning_for``); ``teacher``: teaching by voice (#51).
+    ``readout``: the game's own feed, if the player turned it on (#689)."""
     from tycho.input import Presser
     from tycho.lexicon import Lexicon
     from tycho.runtime import Session
@@ -238,6 +240,7 @@ def build_session(
         looking=current.look_at_screen is True,
         plotter=plotter,
         teacher=teacher,
+        readout=readout,
     )
 
 

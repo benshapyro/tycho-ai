@@ -9,8 +9,8 @@ passphrase it shows. ``TelemetryFeed`` keeps the latest frame's readings for
 Read-only: Tycho never calls TriggerGameAction, so the feed never presses anything.
 The schema is RSI's (``rsi_telemetry``, under RSI's licence).
 
-Not switched on yet: nothing in Tycho builds a feed until the setting and the
-passphrase are in (#689).
+Off unless the player turns on ``game_feed`` (ADR 3's 27 December amendment); the
+passphrase is kept in Windows Credential Manager (``tycho key set star-citizen-feed``).
 """
 
 import logging
@@ -43,7 +43,7 @@ _GEAR = {
 }
 _Door = types_pb2.VehicleDoorState
 _DOORS = {_Door.DOOR_OPEN_STATE_OPENED: "open", _Door.DOOR_OPEN_STATE_CLOSED: "closed"}
-_MODES = {
+_MODES = {  # the mode it's in or spooling into: the switch took (#798)
     types_pb2.VEHICLE_MASTER_MODE_NAVIGATION: "NAV",
     types_pb2.VEHICLE_MASTER_MODE_SCM: "SCM",
 }
@@ -103,22 +103,34 @@ class Stream(Protocol):
     def __call__(self, passphrase: str) -> Iterator[api_pb2.TelemetryStreamResponse]: ...
 
 
-def grpc_stream(address: str = ADDRESS) -> Stream:
+NO_PROXY = (("grpc.enable_http_proxy", 0),)
+"""Never through a proxy: gRPC would otherwise follow ``http_proxy``, and the passphrase
+and the frames would leave the PC (#798)."""
+
+
+class GrpcStream:
     """The game's TelemetryStream, read with the passphrase, on this PC only."""
-    if not address.startswith("127.0.0.1:"):
-        raise ValueError("the game's feed is read on this PC only")
-    channel = grpc.insecure_channel(address)
-    call = channel.unary_stream(
-        METHOD,
-        request_serializer=api_pb2.TelemetryStreamRequest.SerializeToString,
-        response_deserializer=api_pb2.TelemetryStreamResponse.FromString,
-    )
 
-    def stream(passphrase: str) -> Iterator[api_pb2.TelemetryStreamResponse]:
+    def __init__(self, address: str = ADDRESS) -> None:
+        if not address.startswith("127.0.0.1:"):
+            raise ValueError("the game's feed is read on this PC only")
+        self._channel = grpc.insecure_channel(address, options=NO_PROXY)
+        self._call = self._channel.unary_stream(
+            METHOD,
+            request_serializer=api_pb2.TelemetryStreamRequest.SerializeToString,
+            response_deserializer=api_pb2.TelemetryStreamResponse.FromString,
+        )
+
+    def __call__(self, passphrase: str) -> Iterator[api_pb2.TelemetryStreamResponse]:
         metadata = (("authorization", f"Bearer {passphrase}"),)
-        return call(api_pb2.TelemetryStreamRequest(), metadata=metadata)
+        return self._call(api_pb2.TelemetryStreamRequest(), metadata=metadata)
 
-    return stream
+    def close(self) -> None:
+        self._channel.close()  # ends a stream being read, too
+
+
+def grpc_stream(address: str = ADDRESS) -> GrpcStream:
+    return GrpcStream(address)
 
 
 class TelemetryFeed:
@@ -152,11 +164,18 @@ class TelemetryFeed:
 
     def close(self) -> None:
         self._stop.set()
+        if isinstance(self._stream, GrpcStream):
+            self._stream.close()
 
     def _run(self) -> None:
         while not self._stop.is_set():
-            self._stop.wait(self.read_once())
-        self.status = "off"
+            try:
+                wait = self.read_once()
+            except Exception:  # a schema change, say: logged, and tried again (#798)
+                log.exception("Couldn't read Star Citizen's feed")
+                self._latest, self.status, wait = {}, "waiting for the game", RETRY_SECONDS
+            self._stop.wait(wait)
+        self._latest, self.status = {}, "off"
 
     def read_once(self) -> float:
         """Read the stream until it ends: how long to wait before trying again."""
@@ -178,5 +197,5 @@ class TelemetryFeed:
                 return WRONG_PASSPHRASE_SECONDS
             self.status = "waiting for the game"
             return RETRY_SECONDS
-        self._latest = {}
+        self._latest, self.status = {}, "waiting for the game"
         return RETRY_SECONDS

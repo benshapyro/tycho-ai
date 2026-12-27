@@ -47,6 +47,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "check_for_updates",
         "crash_reports",
         "look_at_screen",
+        "game_feed",  # its notice is its description (ADR 3's 27 December amendment)
     ),
     "The Tile": tuple(n for n in Settings.model_fields if n == "tile" or n.startswith("tile_")),
     "Advanced": (

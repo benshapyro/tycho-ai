@@ -12,7 +12,7 @@ This is the one instructions file for every coding agent: Claude Code reads it d
 
 - Install: `uv sync --no-group gpu` (plain `uv sync` adds about 2 GB of CUDA libraries, only needed to run speech recognition on an NVIDIA card)
 - Test: `uv run pytest`
-- Build the installed app: `uv sync --group build`, then `uv run pyinstaller packaging/tycho.spec --noconfirm` (dist/tycho/tycho.exe for the terminal, and tycho-app.exe, the Start menu's Tycho, with no terminal), then `uv run python tools/notices.py dist/tycho` for THIRD-PARTY-NOTICES.txt (it fails on any GPL, LGPL or non-commercial licence). The installer is built in CI (`.github/workflows/build.yml`) with Inno Setup from `packaging/tycho.iss`. The build must never include CUDA libraries, pygame or pysdl2-dll's DLLs other than SDL2.dll: CI fails if it does.
+- Build the installed app: `uv sync --group build`, then `uv run pyinstaller packaging/tycho.spec --noconfirm` (dist/tycho/tycho.exe for the terminal, and tycho-app.exe, the Start menu's Tycho, with no terminal), then `uv run python tools/notices.py dist/tycho` for THIRD-PARTY-NOTICES.txt (it fails on any GPL, LGPL or non-commercial licence; the one approved exception is RSI's telemetry schema in `games/star_citizen/rsi_telemetry`, under RSI's Star Citizen-only, free-only terms: #689, ADR 3's 27 December amendment). The installer is built in CI (`.github/workflows/build.yml`) with Inno Setup from `packaging/tycho.iss`. The build must never include CUDA libraries, pygame or pysdl2-dll's DLLs other than SDL2.dll: CI fails if it does.
 - Lint: `uv run ruff check`
 - Format: `uv run ruff format`
 - Type check: `uv run pyright` (strict mode)

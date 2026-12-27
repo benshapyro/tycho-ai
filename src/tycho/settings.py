@@ -348,6 +348,14 @@ class Settings(BaseModel):
         "delete it on the History page. Empty means not asked yet, and it's off.",
         json_schema_extra=_rule("lower_only", "now", how=FILE_OR_APP),
     )
+    game_feed: bool = Field(
+        default=False,
+        description="Read the game's own local feed, if you turned it on in the game too, so "
+        "Tycho skips a press that's already done and knows when one didn't work. What it "
+        "shows stays on your PC, never sent to the brain, the voice or anyone; Tycho never "
+        "acts through it. Help: GitHub Issues. Privacy: the project's private reporting.",
+        json_schema_extra=_rule("lower_only", how=FILE_OR_APP),
+    )
     check_for_updates: bool = Field(
         default=True,
         description="When Tycho starts, and when its window opens, ask GitHub whether a newer "

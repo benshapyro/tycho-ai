@@ -7,7 +7,7 @@ Tycho is an open-source program that runs on your PC. The Tycho project runs no 
 - **Your voice never leaves your PC.** Speech is turned into text on your PC.
 - **Only text is sent, and only to services you gave a key for:** what you said goes to Claude (from Anthropic, or through OpenRouter if you chose it), and what Tycho says goes to ElevenLabs. The one exception is a picture of the game window, only if you turned looking on and only when you ask Tycho to look.
 - **Tycho counts and tracks nothing about how you use it.** There are no analytics. Crash reports are sent only if you say yes.
-- **What Tycho keeps stays on your PC:** your settings, your memory notes, your blueprints, the phrases you taught it or said yes to (in your `commands.toml`) and the ones you turned down (`learning.toml`), and your past conversations if you turned history on. What Tycho notices about your wording before you answer is kept only while it runs. Your API keys are kept in Windows Credential Manager, never in a file or a log.
+- **What Tycho keeps stays on your PC:** your settings, your memory notes, your blueprints, the phrases you taught it or said yes to (in your `commands.toml`) and the ones you turned down (`learning.toml`), and your past conversations if you turned history on. If you turn on the game's own feed (`game_feed`), what it shows (your ship's gear, doors, power, shields) stays on your PC too: it's never sent to the brain, the voice or anyone, and nothing sent changes with it. What Tycho notices about your wording before you answer is kept only while it runs. Your API keys are kept in Windows Credential Manager, never in a file or a log.
 
 ## Everything that leaves your PC
 
@@ -39,6 +39,7 @@ Tycho is an open-source program that runs on your PC. The Tycho project runs no 
 - **History:** off unless you said yes in setup (`keep_history`).
 - **Looking at the game window:** off unless you said yes (`look_at_screen`).
 - **Web search:** `web_search = false`, or `web_search_open = false` to keep it to the Star Citizen sites.
+- **The game's own feed:** off unless you turn it on (`game_feed`). Nothing from it leaves your PC.
 - **The update check (GitHub):** `check_for_updates = false`.
 - **Crash reports (Sentry):** off unless you said yes (`crash_reports`); saying no later deletes any report still waiting.
 
