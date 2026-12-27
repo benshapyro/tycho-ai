@@ -25,6 +25,12 @@ A later look (23 Nov 2026, a night of missions on the same build) found the HUD'
 "Received Blueprint: <item>" notification, logged about a second after the contract's
 "Contract Complete" one (#598). It doesn't name the mission, and some items come as the
 game's text key ("@item_Name_..."), which the reader turns into words if it can.
+
+Alpha 5.0 (build 13486822, Ben's log of 27 Dec 2026) still writes every line above, but
+names a route to a planet by its entity number ("route to 990520733884"). The planet's
+id is only on the line where the game loads it ("Planet 'nyx1' (entity 990520733884)"),
+so the reader keeps those (``PLANET``). Its HUD also says "Entered Ungoverned
+Jurisdiction", which names no system; a route's "Projected Start Location is Nyx" does.
 """
 
 import re
@@ -70,6 +76,9 @@ BLUEPRINT = "blueprint"
 BLUEPRINT_UNNAMED = "blueprint_unnamed"
 """A blueprint was received, but the log gave only the item's text key (``key``), and
 it couldn't be turned into words (an event)."""
+PLANET = "planet"
+"""The game loaded a planet (quiet): "Planet 'nyx1' (entity 990520733884) CPU maps", so
+a route to that entity number is a route to nyx1 (5.0, 27 Dec 2026)."""
 JOINED = "joined"
 """Joined a game server (an event): a fresh start in the universe, so what was known
 about the route and the surroundings is gone."""
@@ -101,6 +110,8 @@ class Line:
     key: str = ""
     """The game's text key for ``name``, when the log gave a key instead of words
     (``BLUEPRINT_UNNAMED``): the reader looks it up in the game's own text."""
+    entity: str = ""
+    """The game's entity number for ``name`` (``PLANET``)."""
     quiet: bool = False
     """Not news: kept only as the newest of its kind (``GameLog.last``), never in what
     the brain or a callout hears."""
@@ -116,6 +127,16 @@ class Pattern:
 _CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u206f]")
 _TIME = re.compile(r"^<(\d{4}-\d\d-\d\dT[\d:.]+Z)>")
 _ROUTE_TO = re.compile(r"Successfully calculated route to (\S+)")
+_NUMBER = re.compile(r"\d{1,20}")
+"""A route's id that is only a number: Alpha 5.0 logged the route to Nyx I as
+"990520733884", the planet's entity number (Ben's log, build 13486822, 27 Dec 2026).
+It's never said: a callout or the brain would read twelve digits aloud."""
+_START = re.compile(r"Projected Start Location is ([A-Za-z]{1,20}) for route to ")
+START_SYSTEMS = {"stanton": "Stanton", "pyro": "Pyro", "nyx": "Nyx"}
+"""The star systems a route's "Projected Start Location is Nyx" line may name (5.0,
+27 Dec 2026). The map only plots routes in the system the player is in, so it says
+where they are, even in "Ungoverned" space, which belongs to no one system."""
+_PLANET = re.compile(r"Planet '([a-z]{1,12}\d{1,2})' \(entity (\d{1,20})\) CPU maps")
 _RELEASED = re.compile(
     r"ClearDriver: Local client node \[\d+\] releasing control token for '([^']+)'"
 )
@@ -175,8 +196,33 @@ def when(line: bytes | str) -> datetime | None:
 
 def _route(line: str) -> Line | None:
     if match := _ROUTE_TO.search(line):
-        said = f"Quantum route plotted to {place(match.group(1))}"
-        return Line(ROUTE, said, keep=True, set_route=True, name=clean(match.group(1)))
+        return routed(clean(match.group(1)))
+    if match := _START.search(line):
+        return _start(match.group(1))
+    return None
+
+
+def routed(route_id: str) -> Line:
+    """The route line for ``route_id`` ("levski_all-001", "pyro3"). One that is only a
+    number names no place, so its line says none: the reader puts the planet's id in its
+    place when the log named it (``PLANET``)."""
+    if _NUMBER.fullmatch(route_id):
+        return Line(ROUTE, "Quantum route plotted", keep=True, set_route=True, name=route_id)
+    said = f"Quantum route plotted to {place(route_id)}"
+    return Line(ROUTE, said, keep=True, set_route=True, name=route_id)
+
+
+def _start(name: str) -> Line | None:
+    # Only a star system Tycho knows by name: anything else stays unknown.
+    if system := START_SYSTEMS.get(name.lower()):
+        return Line(SYSTEM, f"In the {system} system", system=system)
+    return None
+
+
+def _planet(line: str) -> Line | None:
+    # Names only the planet's id and its entity number: nothing else is kept.
+    if match := _PLANET.search(line):
+        return Line(PLANET, quiet=True, name=match.group(1).lower(), entity=match.group(2))
     return None
 
 
@@ -265,6 +311,8 @@ def _joined(line: str) -> Line | None:
 
 PATTERNS = (
     Pattern(b"Successfully calculated route to", _route),
+    Pattern(b"Projected Start Location is", _route),
+    Pattern(b"<Planet CPU Maps Loaded>", _planet),
     Pattern(b"Arrived at Final Destination", _arrived),
     Pattern(b"<Failed to get starmap route data!>", _no_route_on_map),
     Pattern(b"ClearDriver", _left_seat),
